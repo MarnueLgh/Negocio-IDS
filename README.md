@@ -165,6 +165,31 @@ Ejemplo de cuerpo para `POST`:
 }
 ```
 
+### Modificar cliente (V-22)
+
+* El cliente se busca por nombre o RFC, completo o parcial, sin distinguir mayúsculas de minúsculas.
+* Solo se editan `telefono`, `contacto` y `limiteCredito`. Un campo omitido conserva su valor; un `contacto` en blanco se elimina.
+* El teléfono no puede quedar vacío y el límite de crédito no puede ser negativo ni tener más de 2 decimales.
+* Las ventas, pedidos, facturas y cuentas por cobrar ya registradas no cambian. El nuevo límite se aplica a los pedidos posteriores, aunque sea menor que el saldo pendiente.
+* No requiere cambios en la base de datos.
+
+API (`/api/clientes`):
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/clientes/buscar?criterio={texto}` | 200 con los clientes que coinciden; 400 si falta el parámetro; 404 si no hay coincidencias; 422 si está vacío |
+| `PATCH` | `/api/clientes/{id}` | 200 con el cliente actualizado; 400 si el JSON es inválido; 404 si no existe; 422 si los datos no cumplen las reglas |
+
+Ejemplo de cuerpo para `PATCH`:
+
+```json
+{
+  "telefono": "5512345678",
+  "contacto": "Ana López",
+  "limiteCredito": 25000.00
+}
+```
+
 Los cambios en la estructura de la base de datos deberán coordinarse entre los equipos involucrados.
 
 ## 10. Pruebas
