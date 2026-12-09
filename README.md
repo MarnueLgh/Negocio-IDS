@@ -130,6 +130,17 @@ API (`/api/inventario/articulos`):
 | `GET` | `/api/inventario/articulos` | 200 con la lista de artículos |
 | `GET` | `/api/inventario/articulos/{articuloId}` | 200 con el artículo; 404 si no existe |
 
+### Cuentas por cobrar en un periodo (V-19)
+
+* Incluye las cuentas generadas entre `desde` y `hasta` (ambos días incluidos) que aún tienen saldo; excluye las liquidadas y canceladas.
+* `totalPendiente` suma el saldo que falta por cobrar hoy, ya descontados los abonos.
+* La respuesta es un objeto con `desde`, `hasta`, `totalPendiente` y `cuentas`; antes era solo la lista de cuentas.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/reportes/cxc/periodo?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}` | 200 con el total y las cuentas; 400 si falta una fecha o su formato es inválido; 404 si no hay cuentas con saldo; 422 si `hasta` es anterior a `desde` |
+
 ### Reglas de negocio de `Recepcion` (INV-07)
 
 * Toda recepción exige artículo, bodega destino, cantidad mayor que cero, fecha de recepción (no futura), ubicación y estado.

@@ -23,10 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -36,6 +37,24 @@ public class CuentaPorCobrarService {
     }
 
     public record CuentaVencida(CuentaPorCobrar cuenta, long diasRetraso) {
+    }
+
+    /**
+     * Cuentas por cobrar con saldo generadas en un periodo y su total acumulado (V-19).
+     *
+     * @param desde          primer día del periodo.
+     * @param hasta          último día del periodo.
+     * @param totalPendiente suma del saldo pendiente de las cuentas.
+     * @param cuentas        cuentas con saldo, cada una con su factura, ordenadas por fecha.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public record CuentasPeriodo(LocalDate desde, LocalDate hasta, BigDecimal totalPendiente,
+                                 List<CuentaPorCobrar> cuentas) {
     }
 
     private final CuentaPorCobrarDao cuentaDao;
@@ -88,10 +107,28 @@ public class CuentaPorCobrarService {
         return Reglas.conDatos(cuentaDao.buscarCuentasCliente(clienteId));
     }
 
-    /** Reporte 19. */
-    public List<CuentaPorCobrar> porPeriodo(LocalDate desde, LocalDate hasta) {
+    /**
+     * Reporte 19 (V-19): consulta las cuentas generadas en el periodo que aún tienen saldo y acumula ese saldo.
+     * Los abonos ya registrados se descuentan; las cuentas liquidadas o canceladas no se incluyen.
+     *
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return cuentas con saldo y total pendiente del periodo.
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si no hay cuentas con saldo en el periodo.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public CuentasPeriodo porPeriodo(LocalDate desde, LocalDate hasta) {
         Reglas.periodo(desde, hasta);
-        return Reglas.conDatos(cuentaDao.listarPorPeriodo(desde, hasta));
+        List<CuentaPorCobrar> cuentas = Reglas.conDatos(cuentaDao.listarPorPeriodo(desde, hasta));
+        BigDecimal totalPendiente = cuentas.stream().map(CuentaPorCobrar::getImportePendiente)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CuentasPeriodo(desde, hasta, totalPendiente, cuentas);
     }
 
     /** Reporte 20: cuentas que ya debieron pagarse, con sus días de retraso. */
