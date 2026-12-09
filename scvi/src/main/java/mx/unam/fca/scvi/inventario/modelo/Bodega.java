@@ -16,15 +16,16 @@ import lombok.Setter;
 /**
  * Representa una bodega donde se recibe la mercancía.
  * Responsabilidad principal: mapear la tabla Bodega
- * (script scvi/sql/02_crear_bodega.sql) con la estructura mínima que necesita
- * INV-07. Es una entidad distinta de Almacen: la mercancía siempre llega a una
+ * (scripts scvi/sql/02_crear_bodega.sql y 11_modificar_bodega_descripcion.sql).
+ * La descripción es opcional (INV-01). Es una entidad distinta de Almacen: la mercancía siempre llega a una
  * bodega y nunca directo a un almacén.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Entity
 @Table(name = "Bodega", uniqueConstraints = {
@@ -43,4 +44,7 @@ public class Bodega {
 
     @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(length = 255)
+    private String descripcion;
 }

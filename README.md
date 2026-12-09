@@ -108,7 +108,7 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `06_crear_ventas_pedidos_facturacion.sql`: tablas `Pedido`, `DetallePedido`, `Factura`, `FacturaDetalle`, `CuentaPorCobrar` y `PagoCuentaPorCobrar` (Ventas).
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
-  * `Bodega`: bodegas donde se recibe la mercancía (estructura mínima: `bodegaId`, `nombre`).
+  * `Bodega`: bodegas donde se recibe la mercancía (`bodegaId`, `nombre` y `descripcion` opcional, que agrega `11_modificar_bodega_descripcion.sql`). Se registran y consultan en `/api/bodegas` (INV-01).
   * `Recepcion`: llegadas de mercancía a una bodega.
 * **Relaciones:** `Recepcion` → `Articulo` (`fkRecepcionArticulo`) y `Recepcion` → `Bodega` (`fkRecepcionBodega`), ambas muchos a uno.
 
