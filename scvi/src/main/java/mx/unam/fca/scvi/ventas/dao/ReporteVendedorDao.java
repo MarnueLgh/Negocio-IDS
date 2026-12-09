@@ -59,7 +59,7 @@ public class ReporteVendedorDao {
                 vendedorId);
     }
 
-    /** 4. Vendedores que atienden a un cliente (los de la zona del cliente). */
+    /** 4. Vendedores que pueden atender a un cliente (los de su zona); el asignado está en Cliente.vendedorId (V-04). */
     public List<Map<String, Object>> vendedoresDeCliente(long clienteId) {
         return Consultas.filas(em, "SELECT e.empleadoId AS `vendedorId`, e.nombre AS `nombre`, "
                 + "z.nombre AS `zona` FROM Empleado e "
