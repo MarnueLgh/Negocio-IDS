@@ -24,10 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @RestController
 @RequestMapping("/api/reportes")
@@ -110,8 +111,23 @@ public class ReporteFacturacionController {
         return cuentaService.porCliente(id);
     }
 
+    /**
+     * Consulta las cuentas por cobrar con saldo generadas en un periodo y su total (V-19).
+     *
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total pendiente y cuentas del periodo (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si no hay cuentas con saldo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     @GetMapping("/cxc/periodo")
-    public List<CuentaPorCobrar> cxcPorPeriodo(
+    public CuentaPorCobrarService.CuentasPeriodo cxcPorPeriodo(
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return cuentaService.porPeriodo(desde, hasta);
