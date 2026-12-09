@@ -1,11 +1,9 @@
 package mx.unam.fca.scvi.inventario.controlador;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.unam.fca.scvi.inventario.modelo.Bodega;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,29 +22,40 @@ class BodegaControladorTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
     @Test
     void integrar_RegistrarBodegaExitosa() throws Exception {
-        Bodega nuevaBodega = new Bodega(null, "Bodega Sur", "Bodega de refacciones");
+        String nuevaBodega = """
+                {"nombre": "Bodega Sur", "descripcion": "Bodega de refacciones"}
+                """;
 
         mockMvc.perform(post("/api/bodegas")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(nuevaBodega)))
+                        .content(nuevaBodega))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").exists())
-                .andExpect(jsonPath("$.nombre").value("Bodega Sur"));
+                .andExpect(jsonPath("$.bodegaId").exists())
+                .andExpect(jsonPath("$.nombre").value("Bodega Sur"))
+                .andExpect(jsonPath("$.descripcion").value("Bodega de refacciones"));
+
+        mockMvc.perform(get("/api/bodegas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.nombre == 'Bodega Sur')]").exists());
     }
 
     @Test
     void integrar_RechazarBodegaSinNombre() throws Exception {
-        Bodega bodegaInvalida = new Bodega(null, "", "Sin nombre");
+        String bodegaInvalida = """
+                {"nombre": "", "descripcion": "Sin nombre"}
+                """;
 
         mockMvc.perform(post("/api/bodegas")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(bodegaInvalida)))
+                        .content(bodegaInvalida))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("El nombre de la bodega es un campo obligatorio."));
+    }
+
+    @Test
+    void integrar_ConsultarBodegaInexistente() throws Exception {
+        mockMvc.perform(get("/api/bodegas/999999")).andExpect(status().isNotFound());
     }
 }

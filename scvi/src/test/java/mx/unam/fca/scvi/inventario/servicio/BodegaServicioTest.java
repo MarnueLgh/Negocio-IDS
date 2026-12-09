@@ -33,7 +33,7 @@ class BodegaServicioTest {
 
         Bodega resultado = bodegaServicio.registrarBodega(entrada);
 
-        assertNotNull(resultado.getId());
+        assertNotNull(resultado.getBodegaId());
         assertEquals("Bodega Central", resultado.getNombre());
         verify(bodegaRepositorio, times(1)).save(entrada);
     }
