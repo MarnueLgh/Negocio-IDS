@@ -32,10 +32,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -164,6 +165,9 @@ public class FacturacionService {
                 venta.getTotal(), EstadoFactura.EMITIDA, ventaId, null, cliente.getClienteId(), venta.getCajeroId(),
                 sustituyeId));
         for (VentaDetalle d : resultado.detalles()) {
+            if (d.getCantidad() == 0) {
+                continue; // No se surtió ni se cobró: no se factura (V-07).
+            }
             facturaDao.insertarDetalle(new FacturaDetalle(null, factura.getFacturaId(), d.getArticuloId(), d.getCodigo(),
                     d.getDescripcion(), d.getCantidad(), d.getPrecio(), d.getImporte()));
         }
