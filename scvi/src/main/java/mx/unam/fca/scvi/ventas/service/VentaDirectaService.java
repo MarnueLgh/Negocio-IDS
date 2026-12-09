@@ -36,17 +36,19 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Venta directa: se cobra y se entrega en el momento. El precio y las existencias vienen de Inventario
  * (síncrono, por InventarioGateway); la comisión del cajero se genera al instante (síncrono);
- * la factura, si se pidió, se emite por evento en proceso.
+ * la factura, si se pidió, se emite por evento en proceso. Si faltan existencias se surte y cobra lo disponible;
+ * el resto queda pendiente y sin cobro (V-07).
  *
  * Subsistema: Ventas.
  *
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -89,6 +91,23 @@ public class VentaDirectaService {
         this.eventos = eventos;
     }
 
+    /**
+     * Registra una venta directa en la caja abierta del cajero y descuenta de Inventario lo surtido.
+     * Si faltan existencias surte lo disponible y deja el resto pendiente: importes, pago, comisión y factura consideran
+     * solo lo surtido. Todo se guarda en una sola transacción.
+     *
+     * @param s datos de la venta.
+     * @return venta con sus renglones, pago y ticket.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si no existe el cajero, el cliente o un artículo.
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si los datos son inválidos, no hay caja abierta, el
+     * efectivo no alcanza o no hay existencias de ningún artículo.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     public ResultadoVenta registrar(Solicitud s) {
         Reglas.exigir(s.cajeroId() != null, "El cajero es obligatorio");
         Reglas.exigir(s.formaPago() != null, "La forma de pago es obligatoria");
@@ -107,7 +126,7 @@ public class VentaDirectaService {
             clienteService.obtener(s.clienteId());
         }
 
-        // Se junta la cantidad por código y se valida contra existencias (no puede haber negativos)
+        // Se junta la cantidad por código y se surte hasta donde alcancen las existencias
         Map<String, Integer> pedido = new LinkedHashMap<>();
         for (Solicitud.Linea linea : s.lineas()) {
             Reglas.exigir(linea.codigo() != null && !linea.codigo().isBlank(), "El código del artículo es obligatorio");
@@ -119,13 +138,14 @@ public class VentaDirectaService {
         for (Map.Entry<String, Integer> entrada : pedido.entrySet()) {
             ArticuloRef articulo = inventario.buscarPorCodigo(entrada.getKey()).orElseThrow(() ->
                     new NoEncontradoException("El artículo " + entrada.getKey() + " no existe"));
-            Reglas.exigir(entrada.getValue() <= articulo.existencias(), "Sin existencias de " + articulo.codigo()
-                    + ": solicitadas " + entrada.getValue() + ", disponibles " + articulo.existencias());
-            BigDecimal importe = Dinero.importe(articulo.precio(), entrada.getValue());
+            int surtida = Math.min(entrada.getValue(), articulo.existencias());
+            BigDecimal importe = Dinero.importe(articulo.precio(), surtida);
             subtotal = subtotal.add(importe);
             detalles.add(new VentaDetalle(null, null, articulo.articuloId(), articulo.codigo(), articulo.nombre(),
-                    entrada.getValue(), articulo.precio(), importe));
+                    surtida, entrada.getValue() - surtida, articulo.precio(), importe));
         }
+        Reglas.exigir(detalles.stream().anyMatch(d -> d.getCantidad() > 0),
+                "No hay existencias de ninguno de los artículos solicitados");
         BigDecimal iva = Dinero.iva(subtotal);
         BigDecimal total = subtotal.add(iva);
 
@@ -145,7 +165,9 @@ public class VentaDirectaService {
         for (VentaDetalle d : detalles) {
             VentaDetalle conVenta = d.conVenta(venta.getVentaId());
             ventaDao.insertarDetalle(conVenta);
-            inventario.descontar(d.getArticuloId(), d.getCantidad());
+            if (d.getCantidad() > 0) {
+                inventario.descontar(d.getArticuloId(), d.getCantidad());
+            }
             guardados.add(conVenta);
         }
         Pago pago = pagoDao.insertarPago(new Pago(null, venta.getVentaId(), s.formaPago(), total, recibido, cambio, ahora));
@@ -164,7 +186,9 @@ public class VentaDirectaService {
         CorteCaja corte = Reglas.encontrado(corteDao.buscarPorId(venta.getCorteCajaId()), "Corte de caja no encontrado");
         Reglas.exigir(corte.getEstado() == EstadoCorte.ABIERTA, "No se puede cancelar una venta de un corte ya realizado");
         for (VentaDetalle d : ventaDao.detalles(ventaId)) {
-            inventario.reponer(d.getArticuloId(), d.getCantidad());
+            if (d.getCantidad() > 0) {
+                inventario.reponer(d.getArticuloId(), d.getCantidad());
+            }
         }
         ventaDao.actualizarEstado(ventaId, EstadoVenta.CANCELADA);
         comisionService.cancelarPorVenta(ventaId);

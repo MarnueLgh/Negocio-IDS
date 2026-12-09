@@ -20,10 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -41,7 +42,21 @@ public class TicketService {
         return String.format("T-%06d", ventaId);
     }
 
-    /** Arma el texto del ticket (función pura, fácil de probar). */
+    /**
+     * Arma el texto del ticket (función pura, fácil de probar). Lo que no se surtió aparece como pendiente sin cobro.
+     *
+     * @param venta    venta registrada.
+     * @param detalles renglones de la venta.
+     * @param pago     pago de la venta.
+     * @param cajero   nombre del cajero.
+     * @return contenido del ticket.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     public static String construir(Venta venta, List<VentaDetalle> detalles, Pago pago, String cajero) {
         StringBuilder sb = new StringBuilder();
         sb.append("TICKET DE VENTA ").append(folio(venta.getVentaId())).append('\n');
@@ -49,7 +64,14 @@ public class TicketService {
         sb.append("Cajero: ").append(cajero).append('\n');
         sb.append("--------------------------------\n");
         for (VentaDetalle d : detalles) {
-            sb.append(String.format(Locale.US, "%d x %s  $%.2f\n", d.getCantidad(), d.getDescripcion(), d.getImporte()));
+            if (d.getCantidad() > 0) {
+                sb.append(String.format(Locale.US, "%d x %s  $%.2f\n", d.getCantidad(), d.getDescripcion(),
+                        d.getImporte()));
+            }
+            if (d.getCantidadPendiente() > 0) {
+                sb.append(String.format(Locale.US, "Pendiente sin cobro: %d x %s\n", d.getCantidadPendiente(),
+                        d.getDescripcion()));
+            }
         }
         sb.append("--------------------------------\n");
         sb.append(String.format(Locale.US, "Subtotal: $%.2f\n", venta.getSubtotal()));

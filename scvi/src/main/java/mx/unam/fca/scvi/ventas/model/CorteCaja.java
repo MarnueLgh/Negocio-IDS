@@ -16,10 +16,11 @@ import java.time.LocalDateTime;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Entity //Jakarta
 //Lombok
@@ -37,7 +38,10 @@ public class CorteCaja {
     LocalDateTime fechaApertura;
     LocalDateTime horaCorte;
     BigDecimal importeInicial;
+    /** Número de ventas completadas del corte. */
     int totalVentas;
+    /** Importe de esas ventas en todas las formas de pago; inicia en cero (V-07). */
+    BigDecimal importeVentas;
     BigDecimal importeEsperado;
     BigDecimal importeFisico;
     BigDecimal diferencia;

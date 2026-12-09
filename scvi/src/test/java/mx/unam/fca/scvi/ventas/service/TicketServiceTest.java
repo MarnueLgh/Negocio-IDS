@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 class TicketServiceTest {
 
@@ -37,7 +37,7 @@ class TicketServiceTest {
     void ticketIncluyeTotalesYCambio() {
         Venta venta = new Venta(7L, LocalDateTime.of(2026, 11, 8, 10, 30), 1L, 1L, null, false,
                 new BigDecimal("200.00"), new BigDecimal("32.00"), new BigDecimal("232.00"), EstadoVenta.COMPLETADA);
-        List<VentaDetalle> detalles = List.of(new VentaDetalle(1L, 7L, 1L, "ART-001", "Taladro", 2,
+        List<VentaDetalle> detalles = List.of(new VentaDetalle(1L, 7L, 1L, "ART-001", "Taladro", 2, 0,
                 new BigDecimal("100.00"), new BigDecimal("200.00")));
         Pago pago = new Pago(1L, 7L, FormaPago.EFECTIVO, new BigDecimal("232.00"), new BigDecimal("300.00"),
                 new BigDecimal("68.00"), LocalDateTime.of(2026, 11, 8, 10, 30));

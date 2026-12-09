@@ -106,6 +106,7 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `04_crear_ventas_zonas_empleados_clientes.sql`: tablas `Zona`, `Empleado`, `Cliente` y `Comision` (Ventas).
   * `05_crear_ventas_directas_caja.sql`: tablas `CorteCaja`, `Venta`, `VentaDetalle`, `Pago` y `Ticket` (Ventas).
   * `06_crear_ventas_pedidos_facturacion.sql`: tablas `Pedido`, `DetallePedido`, `Factura`, `FacturaDetalle`, `CuentaPorCobrar` y `PagoCuentaPorCobrar` (Ventas).
+  * `07_modificar_ventas_surtido_parcial_corte.sql`: agrega `VentaDetalle.cantidadPendiente` y `CorteCaja.importeVentas` (V-07). Conserva los datos; se ejecuta una sola vez.
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
   * `Bodega`: bodegas donde se recibe la mercancía (estructura mínima: `bodegaId`, `nombre`).
@@ -190,6 +191,21 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 ## 13. Problemas conocidos
 
 [Registrar las limitaciones, errores pendientes o requisitos adicionales identificados durante el desarrollo.]
+
+## 14. Caja de ventas directas (V-07)
+
+* **Requiere** ejecutar `07_modificar_ventas_surtido_parcial_corte.sql`; sin ese script la aplicación no arranca, porque Hibernate valida las columnas.
+* La caja se abre con un fondo inicial (puede ser cero) y con sus ventas en cero. Después de un corte se puede abrir otra vez, así que puede haber varios cortes al día.
+* Si faltan existencias, se surte y cobra lo disponible (`cantidad`) y el resto queda en `cantidadPendiente`, sin cobro. Si no hay existencias de ningún artículo, la venta se rechaza (422).
+* El inventario, la comisión, la factura y la cancelación consideran solo lo surtido. El ticket muestra lo pendiente.
+* El corte registra cajero, fondo inicial, número de ventas (`totalVentas`), importe de ventas (`importeVentas`) y diferencia.
+* El efectivo esperado es el fondo inicial más las ventas en efectivo. Las ventas con tarjeta o transferencia suman en `importeVentas`, pero no en el efectivo esperado.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `POST` | `/api/cortes-caja` | 201 con la caja abierta |
+| `POST` | `/api/ventas-directas` | 201 con la venta, lo surtido y lo pendiente; 404 si un artículo no existe; 422 si no se cumple una regla |
+| `POST` | `/api/cortes-caja/{id}/cerrar` | 200 con el corte; 404 si no existe; 422 si ya se hizo o el efectivo es inválido |
 
 
 El objetivo final será que cualquier integrante pueda tomar el código de Compras, Ventas o Inventario y comprenderlo sin depender de la persona que originalmente lo escribió.

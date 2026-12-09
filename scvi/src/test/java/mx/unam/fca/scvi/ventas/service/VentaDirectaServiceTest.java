@@ -30,7 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @PruebaIntegracion
 class VentaDirectaServiceTest {
@@ -78,11 +78,25 @@ class VentaDirectaServiceTest {
         assertEquals(antes - 2, inventario.buscarPorCodigo("ART-001").orElseThrow().existencias());
     }
 
+    /**
+     * V-07: lo que falta queda pendiente sin cobro y, una vez agotado el artículo, la venta se rechaza.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     @Test
-    void sinExistenciasNoPermiteLaVenta() {
+    void surteLoDisponibleYRechazaSinExistencias() {
+        VentaDirectaService.ResultadoVenta r = ventaService.registrar(solicitud("ART-002", 4, FormaPago.TARJETA, null));
+
+        assertEquals(3, r.detalles().get(0).getCantidad());
+        assertEquals(1, r.detalles().get(0).getCantidadPendiente());
+        assertDinero("87.00", r.venta().getTotal());
+        assertEquals(0, inventario.buscarPorCodigo("ART-002").orElseThrow().existencias());
         assertThrows(ReglaNegocioException.class,
-                () -> ventaService.registrar(solicitud("ART-002", 4, FormaPago.TARJETA, null)));
-        assertEquals(3, inventario.buscarPorCodigo("ART-002").orElseThrow().existencias());
+                () -> ventaService.registrar(solicitud("ART-002", 1, FormaPago.TARJETA, null)));
     }
 
     @Test
