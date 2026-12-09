@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import mx.unam.fca.scvi.ventas.common.Consultas;
+import mx.unam.fca.scvi.ventas.model.EstadoFactura;
+import mx.unam.fca.scvi.ventas.model.Factura;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -16,10 +18,11 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Repository
 public class ReporteFacturacionDao {
@@ -63,5 +66,32 @@ public class ReporteFacturacionDao {
                 + "JOIN Zona z ON z.zonaId = c.zonaId "
                 + "WHERE f.estado = 'EMITIDA' AND f.fechaFactura BETWEEN ? AND ? "
                 + "GROUP BY z.zonaId, z.nombre ORDER BY `total` DESC", desde, hasta);
+    }
+
+    /**
+     * Lista las facturas emitidas a los clientes de una zona en el periodo (V-17, tablas Factura y Cliente).
+     * Usa la zona actual del cliente, igual que porZona, y omite las facturas canceladas.
+     *
+     * @param zonaId identificador de la zona.
+     * @param desde  primer día del periodo, incluido.
+     * @param hasta  último día del periodo, incluido.
+     * @return facturas ordenadas por fecha; lista vacía si no hay ninguna.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public List<Factura> listarFacturasDeZona(long zonaId, LocalDate desde, LocalDate hasta) {
+        return em.createQuery("SELECT f FROM Factura f WHERE f.clienteId IN "
+                        + "(SELECT c.clienteId FROM Cliente c WHERE c.zonaId = :zona) AND f.estado = :estado "
+                        + "AND f.fechaFactura BETWEEN :desde AND :hasta ORDER BY f.fechaFactura, f.facturaId",
+                        Factura.class)
+                .setParameter("zona", zonaId)
+                .setParameter("estado", EstadoFactura.EMITIDA)
+                .setParameter("desde", desde)
+                .setParameter("hasta", hasta)
+                .getResultList();
     }
 }

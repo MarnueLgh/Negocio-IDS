@@ -186,6 +186,11 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 ## 12. Documentación
 
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
+* **Facturación por zona en un periodo (V-17):** `GET /api/reportes/facturacion/zonas/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}`.
+  * Responde 200 con `zonaId`, `zona` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+  * Incluye las facturas emitidas entre ambas fechas, incluidas, a los clientes que hoy pertenecen a la zona; omite las canceladas.
+  * Responde 400 si falta una fecha o su formato es inválido, 404 si la zona no existe o no tiene facturación en el periodo, y 422 si `hasta` es anterior a `desde`.
+  * El resumen de todas las zonas sigue en `GET /api/reportes/facturacion/zonas`.
 
 ## 13. Problemas conocidos
 
