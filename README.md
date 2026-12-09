@@ -185,6 +185,11 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 
 ## 12. Documentación
 
+* **Facturación por vendedor en un periodo (V-14):** `GET /api/reportes/facturacion/vendedores/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}`.
+  * Responde 200 con `vendedorId`, `vendedor` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+  * Incluye las facturas emitidas entre ambas fechas, incluidas; omite las canceladas.
+  * Responde 400 si falta una fecha o su formato es inválido, 404 si el vendedor no existe o no tiene facturación en el periodo, y 422 si `hasta` es anterior a `desde`.
+  * El identificador debe ser de un vendedor, no de un cajero. El resumen general sigue en `GET /api/reportes/facturacion/vendedores`.
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
 
 ## 13. Problemas conocidos

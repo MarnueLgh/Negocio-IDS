@@ -6,6 +6,7 @@ import java.util.Map;
 import mx.unam.fca.scvi.ventas.model.CuentaPorCobrar;
 import mx.unam.fca.scvi.ventas.model.Factura;
 import mx.unam.fca.scvi.ventas.model.Pedido;
+import mx.unam.fca.scvi.ventas.model.ResumenFacturacionVendedor;
 import mx.unam.fca.scvi.ventas.service.CuentaPorCobrarService;
 import mx.unam.fca.scvi.ventas.service.FacturacionService;
 import mx.unam.fca.scvi.ventas.service.ReporteFacturacionService;
@@ -24,10 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @RestController
 @RequestMapping("/api/reportes")
@@ -81,6 +83,31 @@ public class ReporteFacturacionController {
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return reporteService.facturacionPorVendedor(desde, hasta);
+    }
+
+    /**
+     * Consulta el total facturado por un vendedor en un periodo y sus facturas (V-14).
+     *
+     * @param id    identificador del vendedor.
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el vendedor no existe o no tiene
+     * facturación en el periodo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/facturacion/vendedores/{id}")
+    public ResumenFacturacionVendedor facturacionDeVendedor(
+            @PathVariable("id") long id,
+            @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return reporteService.consultarFacturacionDeVendedor(id, desde, hasta);
     }
 
     @GetMapping("/facturacion/productos")
