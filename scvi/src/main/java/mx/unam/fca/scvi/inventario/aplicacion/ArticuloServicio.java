@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion;
 
+import java.time.LocalDate;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloBajaSolicitudDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -399,5 +400,51 @@ public class ArticuloServicio {
         Articulo guardado = articuloRepositorio.save(articulo);
         log.info("Artículo {} dado de baja. Motivo: {}", articuloId, guardado.getMotivoBaja());
         return ArticuloRespuestaDto.crearDesdeEntidad(guardado);
+    }
+
+    /**
+     * Consulta de inventario con filtros (INV-12): por ID, nombre, proveedor,
+     * marca o próximos a caducar. Todos los filtros son opcionales y se pueden
+     * combinar; sin filtros regresa todos los artículos activos. Cada
+     * resultado incluye sus existencias actuales y la marca proximoACaducar.
+     *
+     * @param articuloId    ID exacto del artículo, opcional.
+     * @param nombre        parte del nombre, opcional.
+     * @param proveedor     parte del proveedor, opcional.
+     * @param marca         parte de la marca, opcional.
+     * @param diasCaducidad si viene, solo perecederos que caducan en esos días.
+     * @return lista de artículos; vacía si nada coincide (no es error).
+     * @throws ReglaNegocioInventarioExcepcion si diasCaducidad es menor que cero.
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @Transactional(readOnly = true)
+    public List<ArticuloRespuestaDto> consultarArticulos(Long articuloId, String nombre, String proveedor,
+                                                         String marca, Integer diasCaducidad) {
+        if (diasCaducidad != null && diasCaducidad < 0) {
+            throw new ReglaNegocioInventarioExcepcion("Los días para caducar no pueden ser negativos");
+        }
+        LocalDate limite = diasCaducidad == null ? null
+                : LocalDate.now(ZONA_HORARIA_MEXICO).plusDays(diasCaducidad);
+        return articuloRepositorio.consultarArticulos(articuloId, textoFiltro(nombre), textoFiltro(proveedor),
+                        textoFiltro(marca), limite).stream()
+                .map(ArticuloRespuestaDto::crearDesdeEntidad)
+                .toList();
+    }
+
+    /**
+     * Convierte un filtro opcional en texto para LIKE: null o vacío no filtra.
+     *
+     * @param valor texto recibido.
+     * @return texto sin espacios extremos o cadena vacía.
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    private String textoFiltro(String valor) {
+        return valor == null ? "" : valor.trim();
     }
 }
