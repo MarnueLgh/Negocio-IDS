@@ -11,10 +11,12 @@ import mx.unam.fca.scvi.inventario.aplicacion.excepcion.BodegaNoEncontradaExcepc
 import mx.unam.fca.scvi.inventario.dominio.AjusteInventario;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.Bodega;
+import mx.unam.fca.scvi.inventario.dominio.ExistenciaBajoMinimoEvento;
 import mx.unam.fca.scvi.inventario.dominio.TipoAjuste;
 import mx.unam.fca.scvi.inventario.infraestructura.IAjusteInventarioRepositorio;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
 import mx.unam.fca.scvi.inventario.infraestructura.IBodegaRepositorio;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,10 +45,11 @@ import java.util.List;
  *   ubicación física opcional) en AjusteInventario.
  *
  * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 01-12-2026
  *
- * Fecha modificación: 08-12-2026
+ * Fecha modificación: 10-12-2026
  */
 @Service
 @RequiredArgsConstructor
@@ -59,6 +62,7 @@ public class AjusteInventarioServicio {
     private final IArticuloRepositorio articuloRepositorio;
     private final IBodegaRepositorio bodegaRepositorio;
     private final ArticuloServicio articuloServicio;
+    private final ApplicationEventPublisher publicadorEventos;
 
     /**
      * Registra un ajuste de existencias por discrepancia y actualiza el stock
@@ -122,9 +126,8 @@ public class AjusteInventarioServicio {
                     ajusteGuardado.getAjusteId(), articulo.getArticuloId(), articulo.getExistenciasMaximas());
         }
         if (respuesta.isBajoStock()) {
-            log.warn("El ajuste {} deja al artículo {} en nivel de bajo stock (existencias: {}, mínimo: {})",
-                    ajusteGuardado.getAjusteId(), articulo.getArticuloId(),
-                    existenciasPosteriores, articulo.getExistenciasMinimas());
+            publicadorEventos.publishEvent(new ExistenciaBajoMinimoEvento(articulo.getArticuloId(),
+                    articulo.getNombre(), existenciasPosteriores, articulo.getExistenciasMinimas(), "AJUSTE"));
         }
 
         log.info("Ajuste {} registrado: artículo {}, bodega {}, tipo {}, cantidad {}, existencias {} -> {}, "

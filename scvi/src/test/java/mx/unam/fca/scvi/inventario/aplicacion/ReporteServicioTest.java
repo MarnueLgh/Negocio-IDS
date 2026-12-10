@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 /**
@@ -60,5 +61,16 @@ class ReporteServicioTest {
     @Test
     void consultarArticulosBajaSalida_diasCero_lanzaReglaNegocio() {
         assertThrows(ReglaNegocioInventarioExcepcion.class, () -> reporteServicio.consultarArticulosBajaSalida(0));
+    }
+
+    @Test
+    void listarInventarioGeneral_existenciasEnElMinimo_marcaBajoStock() {
+        Articulo enMinimo = Articulo.builder().articuloId(1L).nombre("Urea").existencias(5).existenciasMinimas(5)
+                .build();
+        when(articuloRepositorio.findByActivoTrue()).thenReturn(List.of(enMinimo));
+
+        List<ArticuloRespuestaDto> reporte = reporteServicio.listarInventarioGeneral();
+
+        assertTrue(reporte.get(0).isBajoStock());
     }
 }
