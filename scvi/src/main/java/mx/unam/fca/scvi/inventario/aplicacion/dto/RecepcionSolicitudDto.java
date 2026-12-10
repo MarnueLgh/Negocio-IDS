@@ -25,7 +25,8 @@ import java.time.LocalDate;
  * Reglas de negocio: artículo, bodega, cantidad positiva, fecha no futura,
  * ubicación y estado son obligatorios. Lote y fecha de caducidad son
  * opcionales aquí porque dependen del tipo del artículo, que solo conoce la
- * base de datos; los valida RecepcionServicio.
+ * base de datos; los valida RecepcionServicio. costoUnitario es opcional y se
+ * utiliza para actualizar el costo del artículo por restock (INV-08).
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
  * @author González Saucedo Oscar Equipo 1
@@ -68,4 +69,7 @@ public class RecepcionSolicitudDto {
     private String lote;
 
     private LocalDate fechaCaducidad;
+
+    @PositiveOrZero(message = "El costo unitario no puede ser negativo")
+    private Double costoUnitario;
 }

@@ -5,6 +5,7 @@ import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ReglaNegocioInventarioEx
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.HistorialPrecioCosto;
 import mx.unam.fca.scvi.inventario.dominio.OrigenCambioPrecioCosto;
+import mx.unam.fca.scvi.inventario.dominio.Recepcion;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
 import mx.unam.fca.scvi.inventario.infraestructura.IHistorialPrecioCostoRepositorio;
 import org.junit.jupiter.api.Test;
@@ -17,15 +18,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Pruebas unitarias del cambio de precio y costo de un artículo (INV-06).
- * Cada cambio debe quedar en HistorialPrecioCosto con origen MANUAL.
+ * Pruebas unitarias del cambio de precio y costo de un artículo: manual
+ * (INV-06, origen MANUAL) y automático al recibir mercancía (INV-08, origen
+ * RESTOCK). Cada cambio debe quedar en HistorialPrecioCosto.
  *
  * @author González Saucedo Oscar Equipo 1
  *
@@ -79,5 +83,28 @@ class PrecioCostoArticuloServicioTest {
 
         assertThrows(ReglaNegocioInventarioExcepcion.class,
                 () -> articuloServicio.actualizarPrecioCosto(1L, solicitud));
+    }
+
+    @Test
+    void actualizarCostoPorRestock_costoDistinto_actualizaYGuardaHistorialRestock() {
+        Articulo articulo = articulo(true);
+        Recepcion recepcion = Recepcion.builder().recepcionId(7L).build();
+
+        boolean actualizado = articuloServicio.actualizarCostoPorRestock(articulo, recepcion, 195.0);
+
+        assertTrue(actualizado);
+        verify(articuloRepositorio).actualizarCosto(1L, 195.0);
+        ArgumentCaptor<HistorialPrecioCosto> captor = ArgumentCaptor.forClass(HistorialPrecioCosto.class);
+        verify(historialRepositorio).save(captor.capture());
+        assertEquals(OrigenCambioPrecioCosto.RESTOCK, captor.getValue().getOrigen());
+    }
+
+    @Test
+    void actualizarCostoPorRestock_costoIgual_noGuardaHistorial() {
+        boolean actualizado = articuloServicio.actualizarCostoPorRestock(
+                articulo(true), Recepcion.builder().recepcionId(8L).build(), 180.0);
+
+        assertFalse(actualizado);
+        verify(historialRepositorio, never()).save(any());
     }
 }

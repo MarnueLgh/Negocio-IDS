@@ -240,6 +240,63 @@ public class ArticuloServicio {
     }
 
     /**
+     * Actualiza automáticamente el costo de un artículo cuando llega mercancía
+     * en una recepción (INV-07) con un costo distinto al actual y registra el
+     * cambio en HistorialPrecioCosto con origen RESTOCK (historia INV-08).
+     * Participa en la transacción abierta por RecepcionServicio.
+     *
+     * @param articulo   entidad Articulo que recibió mercancía.
+     * @param recepcion  entidad Recepcion ya persistida que origina el cambio.
+     * @param nuevoCosto costo unitario de compra recibido en el restock; si es
+     *                   nulo o igual al costo actual no realiza cambios.
+     * @return true si el costo cambió y se guardó el registro en el historial;
+     *         false si no se proporcionó costo o era igual al actual.
+     * @throws RecepcionInvalidaExcepcion si nuevoCosto es negativo.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Transactional
+    public boolean actualizarCostoPorRestock(Articulo articulo, Recepcion recepcion, Double nuevoCosto) {
+        if (nuevoCosto == null) {
+            return false;
+        }
+        if (nuevoCosto < 0) {
+            throw new RecepcionInvalidaExcepcion("El costo unitario no puede ser negativo");
+        }
+
+        Double costoAnterior = articulo.getCosto();
+        if (sonMontosIguales(costoAnterior, nuevoCosto)) {
+            return false;
+        }
+
+        articuloRepositorio.actualizarCosto(articulo.getArticuloId(), nuevoCosto);
+
+        String motivoRestock = "Actualización automática de costo por restock en recepción #"
+                + recepcion.getRecepcionId();
+        HistorialPrecioCosto historial = HistorialPrecioCosto.builder()
+                .articulo(articulo)
+                .recepcion(recepcion)
+                .precioAnterior(articulo.getPrecio())
+                .precioNuevo(articulo.getPrecio())
+                .costoAnterior(costoAnterior)
+                .costoNuevo(nuevoCosto)
+                .origen(OrigenCambioPrecioCosto.RESTOCK)
+                .motivo(motivoRestock)
+                .fechaCambio(LocalDateTime.now(ZONA_HORARIA_MEXICO))
+                .build();
+        historialPrecioCostoRepositorio.save(historial);
+
+        log.info("Costo actualizado por restock en artículo {} (recepción {}): {} -> {}",
+                articulo.getArticuloId(), recepcion.getRecepcionId(), costoAnterior, nuevoCosto);
+        return true;
+    }
+
+    /**
      * Obtiene la entidad JPA Articulo por su identificador. Los servicios
      * internos del subsistema (como RecepcionServicio y
      * AjusteInventarioServicio) la utilizan para validar existencia y

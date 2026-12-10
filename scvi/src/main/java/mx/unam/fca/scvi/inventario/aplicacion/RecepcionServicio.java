@@ -11,6 +11,7 @@ import mx.unam.fca.scvi.inventario.dominio.Almacen;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.Bodega;
 import mx.unam.fca.scvi.inventario.dominio.EstadoMercancia;
+import mx.unam.fca.scvi.inventario.dominio.HistorialPrecioCosto;
 import mx.unam.fca.scvi.inventario.dominio.Recepcion;
 import mx.unam.fca.scvi.inventario.dominio.TipoArticulo;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
@@ -24,15 +25,18 @@ import java.time.ZoneId;
 import java.util.List;
 
 /**
- * Lógica de negocio de la llegada de mercancía (INV-07) del subsistema de
- * Inventario.
- * Responsabilidad principal: registrar recepciones en la tabla Recepcion y
- * actualizar las existencias del artículo dentro de una misma transacción.
+ * Lógica de negocio de la llegada de mercancía (INV-07) y actualización de
+ * costo por restock (INV-08) del subsistema de Inventario.
+ * Responsabilidad principal: registrar recepciones en la tabla Recepcion,
+ * actualizar las existencias del artículo y, cuando llega mercancía en estado
+ * BUENO con un costo unitario distinto al actual, actualizar el costo del
+ * artículo y registrar el cambio en HistorialPrecioCosto dentro de una misma
+ * transacción.
  * Reglas de negocio: el artículo debe existir y estar activo; la bodega
  * destino debe existir; la fecha de recepción no puede ser futura en horario
  * de la Ciudad de México (GMT-6); un artículo perecedero exige lote y una
  * fecha de caducidad posterior a la fecha de recepción; solo la mercancía en
- * estado BUENO suma a las existencias.
+ * estado BUENO suma a las existencias y puede actualizar el costo por restock.
  * La mercancía entra siempre a una bodega porque Recepcion solo se relaciona
  * con Bodega, nunca con Almacen.
  *
@@ -115,10 +119,12 @@ public class RecepcionServicio {
                 .estado(solicitud.getEstado())
                 .lote(perecedero ? solicitud.getLote().trim() : null)
                 .fechaCaducidad(perecedero ? solicitud.getFechaCaducidad() : null)
+                .costoUnitario(solicitud.getCostoUnitario())
                 .build();
         Recepcion recepcionGuardada = recepcionRepositorio.save(recepcion);
 
         boolean excedeMaximo = false;
+        boolean costoActualizado = false;
         if (solicitud.getEstado() == EstadoMercancia.BUENO) {
             articuloRepositorio.sumarExistencias(articulo.getArticuloId(), solicitud.getCantidad());
             excedeMaximo = articulo.getExistencias() + solicitud.getCantidad() > articulo.getExistenciasMaximas();
@@ -127,12 +133,16 @@ public class RecepcionServicio {
                         recepcionGuardada.getRecepcionId(), articulo.getArticuloId(),
                         articulo.getExistenciasMaximas());
             }
+            if (solicitud.getCostoUnitario() != null) {
+                costoActualizado = articuloServicio.actualizarCostoPorRestock(
+                        articulo, recepcionGuardada, solicitud.getCostoUnitario());
+            }
         }
 
-        log.info("Recepción {} registrada: artículo {}, bodega {}, cantidad {}, estado {}",
+        log.info("Recepción {} registrada: artículo {}, bodega {}, cantidad {}, estado {}, costoActualizado {}",
                 recepcionGuardada.getRecepcionId(), articulo.getArticuloId(), bodega.getBodegaId(),
-                solicitud.getCantidad(), solicitud.getEstado());
-        return convertirARespuesta(recepcionGuardada, excedeMaximo);
+                solicitud.getCantidad(), solicitud.getEstado(), costoActualizado);
+        return convertirARespuesta(recepcionGuardada, excedeMaximo, costoActualizado);
     }
 
     /**
@@ -140,7 +150,7 @@ public class RecepcionServicio {
      * de su artículo y su bodega.
      *
      * @return lista de recepciones; vacía si no hay ninguna. En la lista
-     *         excedeMaximo es false porque solo aplica al
+     *         excedeMaximo y costoActualizado son false porque solo aplican al
      *         momento del registro.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
      * @author González Saucedo Oscar Equipo 1
@@ -154,7 +164,7 @@ public class RecepcionServicio {
     @Transactional(readOnly = true)
     public List<RecepcionRespuestaDto> listarRecepciones() {
         return recepcionRepositorio.findAll().stream()
-                .map(recepcion -> convertirARespuesta(recepcion, false))
+                .map(recepcion -> convertirARespuesta(recepcion, false, false))
                 .toList();
     }
 
@@ -192,6 +202,8 @@ public class RecepcionServicio {
      * @param recepcion        recepción que se desea convertir.
      * @param excedeMaximo     si la recepción dejó las existencias por encima
      *                         del máximo del artículo.
+     * @param costoActualizado si el restock actualizó automáticamente el costo
+     *                         del artículo (INV-08).
      * @return DTO con los datos de la recepción, su artículo y su bodega.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
      * @author González Saucedo Oscar Equipo 1
@@ -203,7 +215,7 @@ public class RecepcionServicio {
      * Fecha modificación: 08-12-2026
      */
     private RecepcionRespuestaDto convertirARespuesta(
-            Recepcion recepcion, boolean excedeMaximo) {
+            Recepcion recepcion, boolean excedeMaximo, boolean costoActualizado) {
         return RecepcionRespuestaDto.builder()
                 .recepcionId(recepcion.getRecepcionId())
                 .articuloId(recepcion.getArticulo().getArticuloId())
@@ -216,6 +228,8 @@ public class RecepcionServicio {
                 .estado(recepcion.getEstado())
                 .lote(recepcion.getLote())
                 .fechaCaducidad(recepcion.getFechaCaducidad())
+                .costoUnitario(recepcion.getCostoUnitario())
+                .costoActualizado(costoActualizado)
                 .excedeMaximo(excedeMaximo)
                 .build();
     }

@@ -27,7 +27,9 @@ import java.time.LocalDate;
  * Articulo y con Bodega; no tiene relación con Almacen, así que la mercancía
  * nunca entra directo a un almacén.
  * Reglas de negocio: lote y fecha de caducidad solo se guardan para artículos
- * perecederos (los valida RecepcionServicio);  No usa
+ * perecederos (los valida RecepcionServicio); costoUnitario es opcional y, si
+ * difiere del costo actual del artículo en una recepción en estado BUENO,
+ * actualiza el costo y deja registro en HistorialPrecioCosto (INV-08). No usa
  * @Data ni @ToString porque tiene relaciones, como recomienda el tutorial de
  * Lombok.
  *
@@ -81,4 +83,8 @@ public class Recepcion {
     private String lote;
 
     private LocalDate fechaCaducidad;
+
+    /** Costo unitario de compra recibido en esta llegada para restock (INV-08). */
+    @Column(columnDefinition = "DECIMAL(12,2)")
+    private Double costoUnitario;
 }
