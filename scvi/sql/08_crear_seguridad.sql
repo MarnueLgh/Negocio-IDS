@@ -1,4 +1,4 @@
--- Subsistema de Seguridad: perfiles del SCVI.
+-- Subsistema de Seguridad: perfiles y usuarios del SCVI.
 -- Cada equipo agrega los perfiles de su subsistema (COMPRAS, VENTAS o INVENTARIO)
 -- con un INSERT en este archivo o con POST /api/seguridad/perfiles.
 -- Las contraseñas NO se insertan aquí: los usuarios se registran con
@@ -13,6 +13,19 @@ CREATE TABLE Perfil (
     CONSTRAINT pkPerfil PRIMARY KEY (perfilId),
     CONSTRAINT uqPerfilNombre UNIQUE (nombre),
     CONSTRAINT ckPerfilSubsistema CHECK (subsistema IN ('COMPRAS', 'VENTAS', 'INVENTARIO', 'SEGURIDAD'))
+);
+
+CREATE TABLE Usuario (
+    usuarioId         BIGINT       NOT NULL AUTO_INCREMENT,
+    nombreUsuario     VARCHAR(50)  NOT NULL,
+    nombreCompleto    VARCHAR(150) NOT NULL,
+    contrasenaCifrada VARCHAR(255) NOT NULL,
+    perfilId          BIGINT       NOT NULL,
+    activo            BOOLEAN      NOT NULL DEFAULT TRUE,
+    fechaRegistro     DATETIME     NOT NULL,
+    CONSTRAINT pkUsuario PRIMARY KEY (usuarioId),
+    CONSTRAINT uqUsuarioNombreUsuario UNIQUE (nombreUsuario),
+    CONSTRAINT fkUsuarioPerfil FOREIGN KEY (perfilId) REFERENCES Perfil (perfilId)
 );
 
 -- Perfiles iniciales. Compras y Ventas agregan los suyos debajo.

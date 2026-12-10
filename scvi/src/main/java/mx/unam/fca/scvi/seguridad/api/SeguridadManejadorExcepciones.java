@@ -1,6 +1,7 @@
 package mx.unam.fca.scvi.seguridad.api;
 
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilDuplicadoExcepcion;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilNoEncontradoExcepcion;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +33,7 @@ public class SeguridadManejadorExcepciones {
      * @return respuesta con el estado y el mensaje.
      * @author González de Santiago Zurisadai Equipo 1
      */
-    @ExceptionHandler(PerfilDuplicadoExcepcion.class)
+    @ExceptionHandler({UsuarioDuplicadoExcepcion.class, PerfilDuplicadoExcepcion.class})
     public ResponseEntity<Map<String, Object>> responderDuplicado(RuntimeException excepcion) {
         return crearRespuesta(HttpStatus.CONFLICT, excepcion.getMessage());
     }
