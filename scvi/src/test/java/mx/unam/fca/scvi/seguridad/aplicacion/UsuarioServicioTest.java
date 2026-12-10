@@ -2,6 +2,7 @@ package mx.unam.fca.scvi.seguridad.aplicacion;
 
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionSolicitudDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioSolicitudDto;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.AccesoDenegadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.dominio.CifradorContrasena;
@@ -94,5 +95,22 @@ class UsuarioServicioTest {
         InicioSesionSolicitudDto solicitud = new InicioSesionSolicitudDto("isis", "mala");
 
         assertThrows(CredencialesInvalidasExcepcion.class, () -> usuarioServicio.iniciarSesion(solicitud));
+    }
+
+    @Test
+    void validarAcceso_perfilDeOtroSubsistema_lanzaAccesoDenegado() {
+        Usuario usuario = crearUsuario(crearPerfil("ALMACENISTA", Subsistema.INVENTARIO), true);
+        when(usuarioRepositorio.findByNombreUsuario("isis")).thenReturn(Optional.of(usuario));
+
+        assertThrows(AccesoDenegadoExcepcion.class,
+                () -> usuarioServicio.validarAcceso("isis", Subsistema.VENTAS));
+    }
+
+    @Test
+    void validarAcceso_administrador_puedeEntrarACualquierSubsistema() {
+        Usuario usuario = crearUsuario(crearPerfil("ADMINISTRADOR", Subsistema.SEGURIDAD), true);
+        when(usuarioRepositorio.findByNombreUsuario("isis")).thenReturn(Optional.of(usuario));
+
+        assertDoesNotThrow(() -> usuarioServicio.validarAcceso("isis", Subsistema.COMPRAS));
     }
 }

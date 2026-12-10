@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.seguridad.api;
 
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.AccesoDenegadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilNoEncontradoExcepcion;
@@ -61,6 +62,18 @@ public class SeguridadManejadorExcepciones {
     @ExceptionHandler(CredencialesInvalidasExcepcion.class)
     public ResponseEntity<Map<String, Object>> responderNoAutorizado(CredencialesInvalidasExcepcion excepcion) {
         return crearRespuesta(HttpStatus.UNAUTHORIZED, excepcion.getMessage());
+    }
+
+    /**
+     * Responde HTTP 403 cuando el perfil no tiene acceso al subsistema.
+     *
+     * @param excepcion excepción lanzada por el servicio o por la validación.
+     * @return respuesta con el estado y el mensaje.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @ExceptionHandler(AccesoDenegadoExcepcion.class)
+    public ResponseEntity<Map<String, Object>> responderProhibido(AccesoDenegadoExcepcion excepcion) {
+        return crearRespuesta(HttpStatus.FORBIDDEN, excepcion.getMessage());
     }
 
     /**

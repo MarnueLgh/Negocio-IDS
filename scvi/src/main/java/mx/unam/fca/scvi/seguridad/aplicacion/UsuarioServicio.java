@@ -4,11 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionSolicitudDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioSolicitudDto;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.AccesoDenegadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilNoEncontradoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.dominio.CifradorContrasena;
 import mx.unam.fca.scvi.seguridad.dominio.Perfil;
+import mx.unam.fca.scvi.seguridad.dominio.Subsistema;
 import mx.unam.fca.scvi.seguridad.dominio.Usuario;
 import mx.unam.fca.scvi.seguridad.infraestructura.IUsuarioRepositorio;
 import org.springframework.stereotype.Service;
@@ -105,5 +107,30 @@ public class UsuarioServicio {
             throw new CredencialesInvalidasExcepcion("Usuario o contraseña incorrectos");
         }
         return usuario;
+    }
+
+    /**
+     * Revisa que el perfil del usuario pertenezca al subsistema indicado. Los
+     * perfiles del subsistema SEGURIDAD (administradores) pueden entrar a
+     * todos los subsistemas.
+     *
+     * @param nombreUsuario usuario que intenta realizar la operación.
+     * @param subsistema    subsistema al que quiere entrar.
+     * @throws CredencialesInvalidasExcepcion si el usuario no existe o está
+     *                                        inactivo.
+     * @throws AccesoDenegadoExcepcion        si su perfil no tiene acceso.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @Transactional(readOnly = true)
+    public void validarAcceso(String nombreUsuario, Subsistema subsistema) {
+        Usuario usuario = usuarioRepositorio.findByNombreUsuario(nombreUsuario)
+                .filter(Usuario::getActivo)
+                .orElseThrow(() -> new CredencialesInvalidasExcepcion("Usuario no válido o inactivo"));
+
+        Subsistema subsistemaDelPerfil = usuario.getPerfil().getSubsistema();
+        if (subsistemaDelPerfil != Subsistema.SEGURIDAD && subsistemaDelPerfil != subsistema) {
+            throw new AccesoDenegadoExcepcion(
+                    "El perfil " + usuario.getPerfil().getNombre() + " no tiene acceso a " + subsistema);
+        }
     }
 }
