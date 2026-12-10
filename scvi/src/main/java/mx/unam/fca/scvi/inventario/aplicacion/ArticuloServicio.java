@@ -2,34 +2,50 @@ package mx.unam.fca.scvi.inventario.aplicacion;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloSolicitudDto;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ArticuloNoEncontradoExcepcion;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.CodigoBarrasDuplicadoExcepcion;
+import mx.unam.fca.scvi.inventario.aplicacion.excepcion.RecepcionInvalidaExcepcion;
+import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ReglaNegocioInventarioExcepcion;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.TipoArticulo;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
- * Lógica de negocio del catálogo de artículos del subsistema de Inventario.
+ * Lógica de negocio del catálogo de artículos del subsistema de Inventario
+ * (historias INV-04, INV-06 e INV-08).
  * Responsabilidad principal: registrar y consultar artículos en la tabla
- * Articulo mediante IArticuloRepositorio, que se inyecta por constructor.
- * Reglas de negocio: el código de barras no se repite y solo los artículos
- * perecederos conservan fecha de caducidad.
+ * Articulo mediante IArticuloRepositorio, así como gestionar las
+ * modificaciones de precio y costo dejando trazabilidad en
+ * HistorialPrecioCosto mediante IHistorialPrecioCostoRepositorio.
+ * Reglas de negocio: el código de barras no se repite; los textos se
+ * normalizan eliminando espacios extremos; solo los artículos perecederos
+ * conservan fecha de caducidad; todo cambio de precio o costo exige motivo y
+ * guarda historial; las existencias nunca se editan directamente en el
+ * catálogo (solo vía recepciones de INV-07 o ajustes de INV-11).
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Saucedo Oscar Equipo 1
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @RequiredArgsConstructor
 @Log4j2
 public class ArticuloServicio {
+
+    private static final ZoneId ZONA_HORARIA_MEXICO = ZoneId.of("America/Mexico_City");
 
     private final IArticuloRepositorio articuloRepositorio;
 
@@ -39,31 +55,35 @@ public class ArticuloServicio {
      * descarta la fecha de caducidad recibida.
      *
      * @param solicitud datos del artículo que se desea registrar.
-     * @return artículo guardado, con el articuloId generado por la base de
-     *         datos.
+     * @return DTO del artículo guardado, con el articuloId generado por la
+     *         base de datos.
      * @throws CodigoBarrasDuplicadoExcepcion si ya existe un artículo con el
      *                                        mismo código de barras.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
      *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @Transactional
-    public Articulo registrarArticulo(ArticuloSolicitudDto solicitud) {
-        if (articuloRepositorio.existsByCodigoBarras(solicitud.getCodigoBarras())) {
+    public ArticuloRespuestaDto registrarArticulo(ArticuloSolicitudDto solicitud) {
+        String codigoBarrasNormalizado = solicitud.getCodigoBarras().trim();
+        if (articuloRepositorio.existsByCodigoBarras(codigoBarrasNormalizado)) {
             throw new CodigoBarrasDuplicadoExcepcion(
-                    "Ya existe un artículo con el código de barras " + solicitud.getCodigoBarras());
+                    "Ya existe un artículo con el código de barras " + codigoBarrasNormalizado);
         }
 
         Articulo articulo = Articulo.builder()
-                .nombre(solicitud.getNombre())
-                .descripcion(solicitud.getDescripcion())
-                .codigoBarras(solicitud.getCodigoBarras())
-                .marca(solicitud.getMarca())
-                .proveedor(solicitud.getProveedor())
-                .unidadMedida(solicitud.getUnidadMedida())
-                .tamanio(solicitud.getTamanio())
+                .nombre(solicitud.getNombre().trim())
+                .descripcion(normalizarTextoOpcional(solicitud.getDescripcion()))
+                .codigoBarras(codigoBarrasNormalizado)
+                .marca(solicitud.getMarca().trim())
+                .proveedor(solicitud.getProveedor().trim())
+                .unidadMedida(solicitud.getUnidadMedida().trim())
+                .tamanio(normalizarTextoOpcional(solicitud.getTamanio()))
                 .existencias(solicitud.getExistencias())
                 .existenciasMinimas(solicitud.getExistenciasMinimas())
                 .existenciasMaximas(solicitud.getExistenciasMaximas())
@@ -77,42 +97,94 @@ public class ArticuloServicio {
         Articulo articuloGuardado = articuloRepositorio.save(articulo);
         log.info("Artículo registrado con id {} y código de barras {}",
                 articuloGuardado.getArticuloId(), articuloGuardado.getCodigoBarras());
-        return articuloGuardado;
+        return ArticuloRespuestaDto.crearDesdeEntidad(articuloGuardado);
     }
 
     /**
      * Lista todos los artículos registrados en la tabla Articulo.
      *
-     * @return lista de artículos; vacía si no hay ninguno.
+     * @return lista de DTOs de artículos; vacía si no hay ninguno.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
      *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @Transactional(readOnly = true)
-    public List<Articulo> listarArticulos() {
-        return articuloRepositorio.findAll();
+    public List<ArticuloRespuestaDto> listarArticulos() {
+        return articuloRepositorio.findAll().stream()
+                .map(ArticuloRespuestaDto::crearDesdeEntidad)
+                .toList();
     }
 
     /**
-     * Obtiene un artículo por su identificador. Las historias que reciben un
-     * "ID artículo" lo usan para validar que exista.
+     * Obtiene el DTO de un artículo por su identificador único para la API.
      *
      * @param articuloId identificador del artículo.
-     * @return artículo encontrado.
+     * @return DTO del artículo encontrado.
      * @throws ArticuloNoEncontradoExcepcion si no existe un artículo con ese
      *                                       identificador.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
      *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @Transactional(readOnly = true)
-    public Articulo obtenerArticulo(Long articuloId) {
+    public ArticuloRespuestaDto obtenerArticulo(Long articuloId) {
+        return ArticuloRespuestaDto.crearDesdeEntidad(obtenerEntidadArticulo(articuloId));
+    }
+
+    /**
+     * Obtiene la entidad JPA Articulo por su identificador. Los servicios
+     * internos del subsistema (como RecepcionServicio y
+     * AjusteInventarioServicio) la utilizan para validar existencia y
+     * establecer relaciones JPA sin exponerla en la API.
+     *
+     * @param articuloId identificador del artículo.
+     * @return entidad Articulo encontrada.
+     * @throws ArticuloNoEncontradoExcepcion si no existe un artículo con ese
+     *                                       identificador.
+     * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 09-11-2026
+     *
+     * Fecha modificación: 26-11-2026
+     */
+    @Transactional(readOnly = true)
+    public Articulo obtenerEntidadArticulo(Long articuloId) {
         return articuloRepositorio.findById(articuloId)
                 .orElseThrow(() -> new ArticuloNoEncontradoExcepcion(
                         "No existe un artículo con id " + articuloId));
+    }
+
+    /**
+     * Elimina espacios extremos de un campo de texto opcional, devolviendo null
+     * si el valor recibido es nulo o solo contiene espacios en blanco.
+     *
+     * @param texto cadena opcional recibida desde la solicitud.
+     * @return cadena sin espacios extremos o null si estaba vacía.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 26-11-2026
+     *
+     * Fecha modificación: 26-11-2026
+     */
+    private String normalizarTextoOpcional(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        return texto.trim();
     }
 }
