@@ -84,7 +84,6 @@ public class AsignacionVendedorService {
     @Transactional(readOnly = true)
     public VendedorAsignado consultarVendedor(long clienteId) {
         Cliente cliente = obtenerCliente(clienteId);
-        Long vendedorId = cliente.getVendedorId();
         if (cliente.getVendedorId() == null) {
             throw new NoEncontradoException("El cliente " + cliente.getNombre() + " no tiene vendedor asignado");
         }
