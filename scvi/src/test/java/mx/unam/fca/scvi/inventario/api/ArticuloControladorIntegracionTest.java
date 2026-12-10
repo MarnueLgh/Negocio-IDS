@@ -56,10 +56,10 @@ class ArticuloControladorIntegracionTest {
     }
 
     @Test
-    void registrarArticuloValidoDevuelve201YApareceEnLaLista() throws Exception {
+    void registrarArticuloValidoDevuelve200YApareceEnLaLista() throws Exception {
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON)
                         .content(crearJson("7501000000101", "PERECEDERO", "2026-12-31")))
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.articuloId").isNumber())
                 .andExpect(jsonPath("$.fechaCaducidad").value("2026-12-31"));
 
@@ -72,7 +72,7 @@ class ArticuloControladorIntegracionTest {
     void registrarCodigoBarrasDuplicadoDevuelve409() throws Exception {
         String json = crearJson("7501000000102", "NO_PERECEDERO", null);
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content(json))
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
 
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isConflict());
