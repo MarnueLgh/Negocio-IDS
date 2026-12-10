@@ -115,7 +115,7 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `14_crear_anaquel.sql`: tabla `Anaquel` (INV-03).
   * `15_crear_traspaso.sql`: tablas `ExistenciaUbicacion` y `Traspaso`, con carga inicial desde `Recepcion` (INV-09).
   * `16_crear_conteo_fisico.sql`: tabla `ConteoFisico` (INV-10).
-* **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [docs/inventario/base-de-datos.md](docs/inventario/base-de-datos.md).
+* **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit) (Google Docs).
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
   * `Bodega`: bodegas donde se recibe la mercancía (`bodegaId`, `nombre`, `descripcion`).
@@ -215,6 +215,15 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 ## 12. Documentación
 
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
+
+Documentación del subsistema de Inventario (Google Docs del Equipo 1):
+
+* [Historias de usuario](https://docs.google.com/document/d/16C_n-RiCvVJERxsyQib9Jtfk3z6NY4zN7XilqcS9H5c/edit)
+* [Definition of Done](https://docs.google.com/document/d/1e7tnpr92SZc21N6QFwxli-YG1cy7R7MGNL7C7_rLJwo/edit)
+* [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit)
+* [Reporte técnico](https://docs.google.com/document/d/1XaUfsUeDLsjcBRYPZcSATH8sKQ4pShC0kPbkbOUzmv8/edit)
+* [Manual técnico](https://docs.google.com/document/d/1JEEeX9XjFcS3jwoCPgI1j5mH_d3is8mp-1ddnZd-itw/edit)
+* [Manual de usuario](https://docs.google.com/document/d/165l2uZRAY09HDLYKr9aheot9EiQ67L845JrAHFxl6wQ/edit)
 
 ## 13. Problemas conocidos
 
