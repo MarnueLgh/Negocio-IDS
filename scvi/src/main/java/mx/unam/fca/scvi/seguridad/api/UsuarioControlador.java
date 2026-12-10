@@ -2,9 +2,13 @@ package mx.unam.fca.scvi.seguridad.api;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mx.unam.fca.scvi.seguridad.aplicacion.TokenServicio;
 import mx.unam.fca.scvi.seguridad.aplicacion.UsuarioServicio;
+import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionRespuestaDto;
+import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionSolicitudDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioRespuestaDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioSolicitudDto;
+import mx.unam.fca.scvi.seguridad.dominio.Usuario;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +35,7 @@ import java.util.List;
 public class UsuarioControlador {
 
     private final UsuarioServicio usuarioServicio;
+    private final TokenServicio tokenServicio;
 
     /**
      * Registra un usuario nuevo.
@@ -56,5 +61,23 @@ public class UsuarioControlador {
         return usuarioServicio.listarUsuarios().stream()
                 .map(UsuarioRespuestaDto::desdeEntidad)
                 .toList();
+    }
+
+    /**
+     * Valida usuario y contraseña y entrega un token firmado. El servidor no
+     * guarda sesión: el cliente manda el token en cada petición.
+     *
+     * @param solicitud credenciales.
+     * @return token y datos del usuario, con HTTP 200 (401 si son incorrectas).
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @PostMapping("/inicio-sesion")
+    public InicioSesionRespuestaDto iniciarSesion(@Valid @RequestBody InicioSesionSolicitudDto solicitud) {
+        Usuario usuario = usuarioServicio.iniciarSesion(solicitud);
+        return InicioSesionRespuestaDto.builder()
+                .token(tokenServicio.generarToken(usuario))
+                .tipo("Bearer")
+                .usuario(UsuarioRespuestaDto.desdeEntidad(usuario))
+                .build();
     }
 }

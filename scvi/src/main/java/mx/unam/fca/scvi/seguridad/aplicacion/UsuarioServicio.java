@@ -2,7 +2,9 @@ package mx.unam.fca.scvi.seguridad.aplicacion;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionSolicitudDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioSolicitudDto;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilNoEncontradoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.dominio.CifradorContrasena;
@@ -78,5 +80,30 @@ public class UsuarioServicio {
     @Transactional(readOnly = true)
     public List<Usuario> listarUsuarios() {
         return usuarioRepositorio.findAll();
+    }
+
+    /**
+     * Valida el nombre de usuario y la contraseña.
+     *
+     * @param solicitud credenciales escritas por el usuario.
+     * @return usuario autenticado.
+     * @throws CredencialesInvalidasExcepcion si el usuario no existe, está
+     *                                        inactivo o la contraseña es
+     *                                        incorrecta.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @Transactional(readOnly = true)
+    public Usuario iniciarSesion(InicioSesionSolicitudDto solicitud) {
+        String nombreUsuario = solicitud.getNombreUsuario().trim().toLowerCase();
+        Usuario usuario = usuarioRepositorio.findByNombreUsuario(nombreUsuario)
+                .orElseThrow(() -> new CredencialesInvalidasExcepcion("Usuario o contraseña incorrectos"));
+
+        boolean contrasenaCorrecta = cifradorContrasena.coincide(solicitud.getContrasena(),
+                usuario.getContrasenaCifrada());
+        if (!usuario.getActivo() || !contrasenaCorrecta) {
+            log.warn("Intento de inicio de sesión fallido para el usuario {}", nombreUsuario);
+            throw new CredencialesInvalidasExcepcion("Usuario o contraseña incorrectos");
+        }
+        return usuario;
     }
 }

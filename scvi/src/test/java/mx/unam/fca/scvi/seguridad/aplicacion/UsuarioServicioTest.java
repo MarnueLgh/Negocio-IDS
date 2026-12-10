@@ -1,6 +1,8 @@
 package mx.unam.fca.scvi.seguridad.aplicacion;
 
+import mx.unam.fca.scvi.seguridad.aplicacion.dto.InicioSesionSolicitudDto;
 import mx.unam.fca.scvi.seguridad.aplicacion.dto.UsuarioSolicitudDto;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.dominio.CifradorContrasena;
 import mx.unam.fca.scvi.seguridad.dominio.Perfil;
@@ -82,5 +84,15 @@ class UsuarioServicioTest {
 
         assertThrows(UsuarioDuplicadoExcepcion.class, () -> usuarioServicio.registrarUsuario(solicitud));
         verify(usuarioRepositorio, never()).save(any());
+    }
+
+    @Test
+    void iniciarSesion_contrasenaIncorrecta_lanzaCredencialesInvalidas() {
+        Usuario usuario = crearUsuario(crearPerfil("ALMACENISTA", Subsistema.INVENTARIO), true);
+        when(usuarioRepositorio.findByNombreUsuario("isis")).thenReturn(Optional.of(usuario));
+        when(cifradorContrasena.coincide("mala", "sal:hash")).thenReturn(false);
+        InicioSesionSolicitudDto solicitud = new InicioSesionSolicitudDto("isis", "mala");
+
+        assertThrows(CredencialesInvalidasExcepcion.class, () -> usuarioServicio.iniciarSesion(solicitud));
     }
 }

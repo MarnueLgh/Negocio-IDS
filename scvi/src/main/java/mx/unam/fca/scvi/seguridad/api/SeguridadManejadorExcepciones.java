@@ -1,8 +1,9 @@
 package mx.unam.fca.scvi.seguridad.api;
 
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.CredencialesInvalidasExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilDuplicadoExcepcion;
-import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.PerfilNoEncontradoExcepcion;
+import mx.unam.fca.scvi.seguridad.aplicacion.excepcion.UsuarioDuplicadoExcepcion;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -48,6 +49,18 @@ public class SeguridadManejadorExcepciones {
     @ExceptionHandler(PerfilNoEncontradoExcepcion.class)
     public ResponseEntity<Map<String, Object>> responderNoEncontrado(PerfilNoEncontradoExcepcion excepcion) {
         return crearRespuesta(HttpStatus.NOT_FOUND, excepcion.getMessage());
+    }
+
+    /**
+     * Responde HTTP 401 cuando las credenciales son incorrectas.
+     *
+     * @param excepcion excepción lanzada por el servicio o por la validación.
+     * @return respuesta con el estado y el mensaje.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @ExceptionHandler(CredencialesInvalidasExcepcion.class)
+    public ResponseEntity<Map<String, Object>> responderNoAutorizado(CredencialesInvalidasExcepcion excepcion) {
+        return crearRespuesta(HttpStatus.UNAUTHORIZED, excepcion.getMessage());
     }
 
     /**
