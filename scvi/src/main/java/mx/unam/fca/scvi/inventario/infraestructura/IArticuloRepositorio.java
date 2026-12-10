@@ -62,6 +62,29 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
     int sumarExistencias(@Param("articuloId") Long articuloId, @Param("cantidad") Integer cantidad);
 
     /**
+     * Actualiza únicamente el precio y el costo de un artículo sin tocar sus
+     * existencias ni ningún otro campo (historia INV-06). Debe llamarse dentro
+     * de una transacción junto con el guardado del historial.
+     *
+     * @param articuloId identificador del artículo que se actualiza.
+     * @param precio     nuevo precio de venta (no negativo).
+     * @param costo      nuevo costo unitario (no negativo).
+     * @return número de filas actualizadas: 1 si el artículo existe, 0 si no.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Articulo a SET a.precio = :precio, a.costo = :costo WHERE a.articuloId = :articuloId")
+    int actualizarPrecioYCosto(@Param("articuloId") Long articuloId,
+                               @Param("precio") Double precio,
+                               @Param("costo") Double costo);
+
+    /**
      * Obtiene todos los artículos activos registrados en la tabla Articulo
      * para reportes operativos. El nombre está en inglés por ser consulta
      * derivada de Spring Data (regla 4.7.1).

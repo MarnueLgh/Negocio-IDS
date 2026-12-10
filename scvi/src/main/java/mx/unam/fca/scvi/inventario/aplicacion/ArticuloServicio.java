@@ -2,15 +2,21 @@ package mx.unam.fca.scvi.inventario.aplicacion;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloPrecioCostoSolicitudDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloSolicitudDto;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.HistorialPrecioCostoRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ArticuloNoEncontradoExcepcion;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.CodigoBarrasDuplicadoExcepcion;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.RecepcionInvalidaExcepcion;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ReglaNegocioInventarioExcepcion;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
+import mx.unam.fca.scvi.inventario.dominio.HistorialPrecioCosto;
+import mx.unam.fca.scvi.inventario.dominio.OrigenCambioPrecioCosto;
+import mx.unam.fca.scvi.inventario.dominio.Recepcion;
 import mx.unam.fca.scvi.inventario.dominio.TipoArticulo;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
+import mx.unam.fca.scvi.inventario.infraestructura.IHistorialPrecioCostoRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +54,7 @@ public class ArticuloServicio {
     private static final ZoneId ZONA_HORARIA_MEXICO = ZoneId.of("America/Mexico_City");
 
     private final IArticuloRepositorio articuloRepositorio;
+    private final IHistorialPrecioCostoRepositorio historialPrecioCostoRepositorio;
 
     /**
      * Registra un artículo nuevo en la tabla Articulo a partir de datos ya
@@ -142,6 +149,97 @@ public class ArticuloServicio {
     }
 
     /**
+     * Modifica el precio y/o el costo de un artículo activo dejando registro
+     * obligatorio del motivo en HistorialPrecioCosto dentro de una sola
+     * transacción (historia INV-06). Nunca modifica las existencias del
+     * artículo.
+     *
+     * @param articuloId identificador único del artículo a modificar.
+     * @param solicitud  nuevos valores de precio/costo y motivo obligatorio.
+     * @return DTO del artículo con los montos actualizados.
+     * @throws ArticuloNoEncontradoExcepcion   si el artículo no existe.
+     * @throws ReglaNegocioInventarioExcepcion si el artículo está inactivo o si
+     *                                         los montos enviados no cambian
+     *                                         respecto a los actuales.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Transactional
+    public ArticuloRespuestaDto actualizarPrecioCosto(
+            Long articuloId, ArticuloPrecioCostoSolicitudDto solicitud) {
+        Articulo articulo = obtenerEntidadArticulo(articuloId);
+        if (!Boolean.TRUE.equals(articulo.getActivo())) {
+            throw new ReglaNegocioInventarioExcepcion(
+                    "El artículo " + articuloId + " está inactivo y no se puede modificar");
+        }
+
+        Double precioAnterior = articulo.getPrecio();
+        Double costoAnterior = articulo.getCosto();
+        Double precioNuevo = solicitud.getPrecio() != null ? solicitud.getPrecio() : precioAnterior;
+        Double costoNuevo = solicitud.getCosto() != null ? solicitud.getCosto() : costoAnterior;
+
+        if (sonMontosIguales(precioAnterior, precioNuevo) && sonMontosIguales(costoAnterior, costoNuevo)) {
+            throw new ReglaNegocioInventarioExcepcion(
+                    "El precio y el costo indicados son iguales a los actuales; no hay cambios por registrar");
+        }
+
+        articuloRepositorio.actualizarPrecioYCosto(articuloId, precioNuevo, costoNuevo);
+
+        HistorialPrecioCosto historial = HistorialPrecioCosto.builder()
+                .articulo(articulo)
+                .recepcion(null)
+                .precioAnterior(precioAnterior)
+                .precioNuevo(precioNuevo)
+                .costoAnterior(costoAnterior)
+                .costoNuevo(costoNuevo)
+                .origen(OrigenCambioPrecioCosto.MANUAL)
+                .motivo(solicitud.getMotivo().trim())
+                .fechaCambio(LocalDateTime.now(ZONA_HORARIA_MEXICO))
+                .build();
+        historialPrecioCostoRepositorio.save(historial);
+
+        articulo.setPrecio(precioNuevo);
+        articulo.setCosto(costoNuevo);
+        log.info("Precio/costo actualizado en artículo {}: precio {} -> {}, costo {} -> {}, motivo: {}",
+                articuloId, precioAnterior, precioNuevo, costoAnterior, costoNuevo, historial.getMotivo());
+        return ArticuloRespuestaDto.crearDesdeEntidad(articulo);
+    }
+
+    /**
+     * Lista el historial de cambios de precio y costo (manuales de INV-06 y
+     * automáticos por restock de INV-08) de un artículo específico, del más
+     * reciente al más antiguo. Permite consultar el historial incluso si el
+     * artículo fue dado de baja (regla de INV-05).
+     *
+     * @param articuloId identificador único del artículo consultado.
+     * @return lista de registros históricos del artículo; vacía si aún no tiene
+     *         cambios registrados.
+     * @throws ArticuloNoEncontradoExcepcion si no existe un artículo con ese
+     *                                       identificador.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Transactional(readOnly = true)
+    public List<HistorialPrecioCostoRespuestaDto> listarHistorialPrecioCosto(Long articuloId) {
+        obtenerEntidadArticulo(articuloId);
+        return historialPrecioCostoRepositorio
+                .findByArticuloArticuloIdOrderByFechaCambioDescHistorialPrecioCostoIdDesc(articuloId)
+                .stream()
+                .map(HistorialPrecioCostoRespuestaDto::crearDesdeEntidad)
+                .toList();
+    }
+
+    /**
      * Obtiene la entidad JPA Articulo por su identificador. Los servicios
      * internos del subsistema (como RecepcionServicio y
      * AjusteInventarioServicio) la utilizan para validar existencia y
@@ -165,6 +263,31 @@ public class ArticuloServicio {
         return articuloRepositorio.findById(articuloId)
                 .orElseThrow(() -> new ArticuloNoEncontradoExcepcion(
                         "No existe un artículo con id " + articuloId));
+    }
+
+    /**
+     * Compara dos valores monetarios Double manejando posibles nulos de forma
+     * segura.
+     *
+     * @param montoA primer valor monetario.
+     * @param montoB segundo valor monetario.
+     * @return true si ambos montos representan exactamente el mismo valor.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    private boolean sonMontosIguales(Double montoA, Double montoB) {
+        if (montoA == null && montoB == null) {
+            return true;
+        }
+        if (montoA == null || montoB == null) {
+            return false;
+        }
+        return Double.compare(montoA, montoB) == 0;
     }
 
     /**

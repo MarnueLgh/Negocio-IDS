@@ -3,8 +3,10 @@ package mx.unam.fca.scvi.inventario.api;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.unam.fca.scvi.inventario.aplicacion.ArticuloServicio;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloPrecioCostoSolicitudDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloSolicitudDto;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.HistorialPrecioCostoRespuestaDto;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -94,5 +96,49 @@ public class ArticuloControlador {
     @GetMapping("/{articuloId}")
     public ArticuloRespuestaDto obtenerArticulo(@PathVariable Long articuloId) {
         return articuloServicio.obtenerArticulo(articuloId);
+    }
+
+    /**
+     * Modifica el precio y/o el costo de un artículo activo registrando el
+     * motivo obligatorio en el historial (historia INV-06). No permite editar
+     * existencias.
+     *
+     * @param articuloId identificador del artículo a modificar.
+     * @param solicitud  nuevos valores de precio/costo y motivo obligatorio.
+     * @return DTO del artículo actualizado, con HTTP 200 (400 si los datos son
+     *         inválidos o no hay cambios; 404 si el artículo no existe).
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @PutMapping("/{articuloId}/precio-costo")
+    public ArticuloRespuestaDto actualizarPrecioCosto(
+            @PathVariable Long articuloId,
+            @Valid @RequestBody ArticuloPrecioCostoSolicitudDto solicitud) {
+        return articuloServicio.actualizarPrecioCosto(articuloId, solicitud);
+    }
+
+    /**
+     * Consulta el historial de cambios de precio y costo (manuales de INV-06 y
+     * por restock de INV-08) de un artículo específico.
+     *
+     * @param articuloId identificador del artículo cuyo historial se consulta.
+     * @return lista de registros históricos del más reciente al más antiguo,
+     *         con HTTP 200 (404 si el artículo no existe).
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/{articuloId}/historial-precio-costo")
+    public List<HistorialPrecioCostoRespuestaDto> listarHistorialPrecioCosto(@PathVariable Long articuloId) {
+        return articuloServicio.listarHistorialPrecioCosto(articuloId);
     }
 }
