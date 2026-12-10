@@ -43,4 +43,8 @@ public class Bodega {
 
     @Column(nullable = false, length = 100)
     private String nombre;
+
+    /** Descripción opcional de la bodega (INV-01, script 11). */
+    @Column(length = 255)
+    private String descripcion;
 }

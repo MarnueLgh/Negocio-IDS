@@ -14,7 +14,7 @@ import jakarta.persistence.UniqueConstraint;
  * y almacenar los datos de los almacenes de distribución.
  * No comparte tabla con Bodega, manteniendo entidades separadas.
  *
- * @author Equipo 3
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 07-11-2026
  * Fecha modificación: 07-11-2026

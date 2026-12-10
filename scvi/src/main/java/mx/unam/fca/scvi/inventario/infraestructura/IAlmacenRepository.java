@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
  * Responsabilidad principal: Proveer las operaciones de persistencia
  * para los almacenes en la base de datos MySQL.
  *
- * @author Equipo 3
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 07-11-2026
  * Fecha modificación: 07-11-2026

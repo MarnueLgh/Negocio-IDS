@@ -14,7 +14,7 @@ import java.util.List;
  * el registro y consulta de almacenes.
  * Pertenece al subsistema de Inventario.
  *
- * @author Equipo 3
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 07-11-2026
  * Fecha modificación: 07-11-2026

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
  * Responsabilidad principal: Exponer los endpoints para registrar
  * y listar los almacenes del sistema de inventario.
  *
- * @author Equipo 3
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 07-11-2026
  * Fecha modificación: 07-11-2026
