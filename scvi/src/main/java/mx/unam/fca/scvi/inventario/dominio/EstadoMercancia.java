@@ -10,7 +10,6 @@ package mx.unam.fca.scvi.inventario.dominio;
  * @author Olvera Ramírez Anuar Manuel Equipo 3
  *
  * Fecha creación: 09-11-2026
- *
  * Fecha modificación: 09-11-2026
  */
 public enum EstadoMercancia {
