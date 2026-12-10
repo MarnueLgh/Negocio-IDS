@@ -17,25 +17,30 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import mx.unam.fca.scvi.inventario.aplicacion.RecepcionServicio;
 
 import java.time.LocalDate;
 
 /**
  * Registro de una llegada de mercancía a una bodega.
  * Responsabilidad principal: mapear la tabla Recepcion
- * (script scvi/sql/03_crear_recepcion.sql). Se relaciona muchos a uno con
+ * Se relaciona muchos a uno con
  * Articulo y con Bodega; no tiene relación con Almacen, así que la mercancía
  * nunca entra directo a un almacén.
  * Reglas de negocio: lote y fecha de caducidad solo se guardan para artículos
- * perecederos (los valida RecepcionServicio). No usa @Data ni @ToString porque
- * tiene relaciones, como recomienda el tutorial de Lombok.
+ * perecederos (los valida RecepcionServicio); costoUnitario es opcional y, si
+ * difiere del costo actual del artículo en una recepción en estado BUENO,
+ * actualiza el costo y deja registro en HistorialPrecioCosto (INV-08). No usa
+ * @Data ni @ToString porque tiene relaciones, como recomienda el tutorial de
+ * Lombok.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Saucedo Oscar Equipo 1
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Entity
 @Table(name = "Recepcion")
@@ -78,4 +83,8 @@ public class Recepcion {
     private String lote;
 
     private LocalDate fechaCaducidad;
+
+    /** Costo unitario de compra recibido en esta llegada para restock (INV-08). */
+    @Column(columnDefinition = "DECIMAL(12,2)")
+    private Double costoUnitario;
 }
