@@ -88,7 +88,7 @@ public class AsignacionVendedorService {
             throw new NoEncontradoException("El cliente " + cliente.getNombre() + " no tiene vendedor asignado");
         }
         Optional<Empleado> vendedor = vendedorDao.buscarPorId(cliente.getVendedorId())
-                .filter(empleado :: isActivo)
+                .filter(Empleado :: isActivo)
                 .filter(empleado -> atiendeZona(empleado, cliente));
         return crearRespuesta(cliente, Reglas.encontrado(vendedor, "El vendedor asignado al cliente "
                 + cliente.getNombre() + " está dado de baja o ya no atiende su zona; asigne otro vendedor"));
