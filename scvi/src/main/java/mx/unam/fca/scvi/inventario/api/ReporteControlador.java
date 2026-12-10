@@ -16,8 +16,8 @@ import java.util.List;
  * (/api/inventario/reportes), historia INV-13.
  * Responsabilidad principal: exponer los cinco reportes de inventario
  * delegando las consultas y cálculos en ReporteServicio.
- * Respuestas de error: 400 si el parámetro diasSinSalida es inválido y 501
- * mientras el reporte de baja salida dependa de la historia INV-11.
+ * Respuestas de error: 400 si el parámetro diasSinSalida es menor o igual a
+ * cero.
  *
  * @author Islas López Isis Jezabel Equipo 1
  * @author González Saucedo Oscar Equipo 1
@@ -100,10 +100,10 @@ public class ReporteControlador {
 
     /**
      * Consulta los artículos con baja salida a partir del umbral de días
-     * especificado. Pendiente de completarse cuando se implemente INV-11.
+     * especificado (salidas = ajustes DECREMENTO de INV-11).
      *
      * @param diasSinSalida número mínimo de días sin movimientos de salida.
-     * @return lista de artículos con baja salida una vez implementada INV-11.
+     * @return artículos sin salidas en el periodo.
      * @author Islas López Isis Jezabel Equipo 1
      * @author González Saucedo Oscar Equipo 1
      * @author González de Santiago Zurisadai Equipo 1

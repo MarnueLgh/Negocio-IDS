@@ -5,10 +5,12 @@ import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.CostoTotalInventarioDto;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ReglaNegocioInventarioExcepcion;
+import mx.unam.fca.scvi.inventario.dominio.TipoAjuste;
 import mx.unam.fca.scvi.inventario.infraestructura.IArticuloRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -20,8 +22,8 @@ import java.util.List;
  * inventario a partir de IArticuloRepositorio sin exponer entidades JPA.
  * Reglas de negocio: los reportes operativos contemplan únicamente artículos
  * activos (coherente con la baja lógica de INV-05); el costo total devuelve
- * cero cuando no hay registros y el reporte de baja salida permanece pendiente
- * hasta contar con la definición de ajustes y salidas de INV-11.
+ * cero cuando no hay registros; la baja salida se mide con los ajustes de
+ * tipo DECREMENTO de INV-11.
  *
  * @author Islas López Isis Jezabel Equipo 1
  * @author González Saucedo Oscar Equipo 1
@@ -126,17 +128,14 @@ public class ReporteServicio {
     }
 
     /**
-     * Valida el umbral de días sin salida para el reporte de baja salida; su
-     * consulta completa permanece pendiente de la definición de ajustes y
-     * salidas de la historia INV-11.
+     * Lista los artículos activos sin ninguna salida (ajuste DECREMENTO de
+     * INV-11) en los últimos diasSinSalida días, ordenados por nombre.
      *
      * @param diasSinSalida número mínimo de días sin movimientos de salida;
      * debe ser mayor que cero.
-     * @return lista de artículos con baja salida una vez implementada INV-11.
+     * @return artículos con baja salida.
      * @throws ReglaNegocioInventarioExcepcion si diasSinSalida es menor o igual
      *  a cero.
-     * @throws UnsupportedOperationException   mientras la funcionalidad de
-     *  ajustes/salidas de INV-11 no esté disponible.
      * @author Islas López Isis Jezabel Equipo 1
      * @author González Saucedo Oscar Equipo 1
      * @author González de Santiago Zurisadai Equipo 1
@@ -149,7 +148,12 @@ public class ReporteServicio {
             throw new ReglaNegocioInventarioExcepcion(
                     "El umbral de días sin salida debe ser mayor que cero");
         }
-        throw new UnsupportedOperationException(
-                "El reporte de baja salida requiere la definición de ajustes y salidas de INV-11");
+        LocalDate desde = LocalDate.now(ZONA_HORARIA_MEXICO).minusDays(diasSinSalida);
+        List<ArticuloRespuestaDto> reporte = articuloRepositorio
+                .listarArticulosSinSalidaDesde(desde, TipoAjuste.DECREMENTO).stream()
+                .map(ArticuloRespuestaDto::crearDesdeEntidad)
+                .toList();
+        log.info("Reporte de baja salida ({} días) consultado con {} artículos", diasSinSalida, reporte.size());
+        return reporte;
     }
 }

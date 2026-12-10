@@ -1,11 +1,13 @@
 package mx.unam.fca.scvi.inventario.infraestructura;
 
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
+import mx.unam.fca.scvi.inventario.dominio.TipoAjuste;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -181,4 +183,18 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
      */
     @Query("SELECT COALESCE(SUM(a.costo * a.existencias), 0.0) FROM Articulo a WHERE a.activo = true")
     Double calcularCostoTotalInventario();
+
+    /**
+     * Artículos activos sin ningún ajuste de salida (DECREMENTO) desde la
+     * fecha indicada. Lo usa el reporte de baja salida (INV-13).
+     *
+     * @param desde primera fecha que cuenta como salida reciente.
+     * @param tipo  tipo de ajuste que representa una salida.
+     * @return artículos sin salidas en el periodo.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @Query("SELECT a FROM Articulo a WHERE a.activo = true AND NOT EXISTS ("
+            + "SELECT j.ajusteId FROM AjusteInventario j WHERE j.articulo = a "
+            + "AND j.tipo = :tipo AND j.fechaAjuste >= :desde) ORDER BY a.nombre")
+    List<Articulo> listarArticulosSinSalidaDesde(@Param("desde") LocalDate desde, @Param("tipo") TipoAjuste tipo);
 }
