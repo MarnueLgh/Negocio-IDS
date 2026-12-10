@@ -75,6 +75,7 @@ public class AsignacionVendedorService {
      * asignado o su asignación ya no es válida.
      *
      * @author González Cruz Daniel Equipo 3
+     * @auhor Becerra Cruz Lizeth Adriana Equipo 3
      *
      * Fecha creación: 08-12-2026
      *
@@ -83,11 +84,13 @@ public class AsignacionVendedorService {
     @Transactional(readOnly = true)
     public VendedorAsignado consultarVendedor(long clienteId) {
         Cliente cliente = obtenerCliente(clienteId);
+        Long vendedorId = cliente.getVendedorId();
         if (cliente.getVendedorId() == null) {
             throw new NoEncontradoException("El cliente " + cliente.getNombre() + " no tiene vendedor asignado");
         }
         Optional<Empleado> vendedor = vendedorDao.buscarPorId(cliente.getVendedorId())
-                .filter(empleado -> empleado.isActivo() && atiendeZona(empleado, cliente));
+                .filter(empleado :: isActivo)
+                .filter(empleado -> atiendeZona(empleado, cliente));
         return crearRespuesta(cliente, Reglas.encontrado(vendedor, "El vendedor asignado al cliente "
                 + cliente.getNombre() + " está dado de baja o ya no atiende su zona; asigne otro vendedor"));
     }
@@ -103,15 +106,17 @@ public class AsignacionVendedorService {
      * el vendedor no atiende la zona del cliente.
      *
      * @author González Cruz Daniel Equipo 3
+     * @author Becerra Cruz Lizeth Adriana Equipo 3
      *
      * Fecha creación: 08-12-2026
      *
      * Fecha modificación: 08-12-2026
      */
     public VendedorAsignado asignarVendedor(long clienteId, Long vendedorId) {
+        Reglas.exigir(vendedorId != null, "El campo 'vendedorId' es obligatorio");
         Cliente cliente = obtenerCliente(clienteId);
         Reglas.exigir(cliente.isActivo(), "El cliente está dado de baja");
-        Reglas.exigir(vendedorId != null, "El campo 'vendedorId' es obligatorio");
+        
         Empleado vendedor = Reglas.encontrado(vendedorDao.buscarPorId(vendedorId),
                 "Vendedor " + vendedorId + " no encontrado");
         Reglas.exigir(vendedor.isActivo(), "El vendedor está dado de baja");
