@@ -174,6 +174,14 @@ public class AsignacionVendedorService {
      */
     private boolean atiendeZona(Empleado vendedor, Cliente cliente) {
         return vendedor.getZonaIds().contains(cliente.getZonaId());
+        /*
+        if (vendedor == null || cliente == null) {
+        return false;
+        }
+        Set<Long> zonas = vendedor.getZonaIds();
+        Long zonaCliente = cliente.getZonaId();
+        return zonas != null && zonaCliente != null && zonas.contains(zonaCliente);
+        */
     }
 
     /**
