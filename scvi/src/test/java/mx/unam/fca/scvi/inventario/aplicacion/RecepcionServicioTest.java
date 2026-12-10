@@ -61,6 +61,9 @@ class RecepcionServicioTest {
     @Mock
     private ArticuloServicio articuloServicio;
 
+    @Mock
+    private ExistenciaUbicacionServicio existenciaUbicacionServicio;
+
     @InjectMocks
     private RecepcionServicio recepcionServicio;
 
