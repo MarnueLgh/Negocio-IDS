@@ -62,6 +62,26 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
     int sumarExistencias(@Param("articuloId") Long articuloId, @Param("cantidad") Integer cantidad);
 
     /**
+     * Descuenta la cantidad indicada de las existencias de un artículo de forma
+     * atómica en la base de datos solo si hay saldo suficiente, evitando que
+     * ajustes o salidas concurrentes dejen las existencias en negativo
+     * (historia INV-11).
+     *
+     * @param articuloId identificador del artículo cuyas existencias cambian.
+     * @param cantidad   unidades positivas a descontar.
+     * @return 1 si el descuento se aplicó; 0 si el artículo no existe o no
+     *         tiene existencias suficientes.
+     * @author Islas López Isis Jezabel Equipo 1
+     *
+     * Fecha creación: 01-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Articulo a SET a.existencias = a.existencias - :cantidad WHERE a.articuloId = :articuloId AND a.existencias >= :cantidad")
+    int descontarExistencias(@Param("articuloId") Long articuloId, @Param("cantidad") Integer cantidad);
+
+    /**
      * Actualiza únicamente el precio y el costo de un artículo sin tocar sus
      * existencias ni ningún otro campo (historia INV-06). Debe llamarse dentro
      * de una transacción junto con el guardado del historial.
