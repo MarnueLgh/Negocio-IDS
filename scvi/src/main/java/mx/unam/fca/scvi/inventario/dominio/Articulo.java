@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.dominio;
 
+import java.time.LocalDateTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -95,4 +96,11 @@ public class Articulo {
     @Builder.Default
     @Column(nullable = false)
     private Boolean activo = true;
+
+    /** Motivo de la baja lógica (INV-05); nulo mientras el artículo está activo. */
+    @Column(length = 255)
+    private String motivoBaja;
+
+    /** Fecha y hora de la baja lógica (INV-05). */
+    private LocalDateTime fechaBaja;
 }
