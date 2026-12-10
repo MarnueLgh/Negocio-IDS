@@ -106,9 +106,15 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `04_crear_ventas_zonas_empleados_clientes.sql`: tablas `Zona`, `Empleado`, `Cliente` y `Comision` (Ventas).
   * `05_crear_ventas_directas_caja.sql`: tablas `CorteCaja`, `Venta`, `VentaDetalle`, `Pago` y `Ticket` (Ventas).
   * `06_crear_ventas_pedidos_facturacion.sql`: tablas `Pedido`, `DetallePedido`, `Factura`, `FacturaDetalle`, `CuentaPorCobrar` y `PagoCuentaPorCobrar` (Ventas).
+  * `07_crear_ajuste_inventario.sql`: tabla `AjusteInventario` (INV-11).
+  * `08_crear_seguridad.sql`: tablas `Perfil` y `Usuario` (Seguridad).
+  * `10_crear_almacen.sql`: tabla `Almacen` (INV-02).
+  * `11_modificar_bodega_descripcion.sql`: columna `descripcion` en `Bodega` (INV-01).
+  * `12_completar_precio_costo.sql`: columna `costoUnitario` en `Recepcion` y tabla `HistorialPrecioCosto` (INV-06 e INV-08).
+* **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [docs/inventario/base-de-datos.md](docs/inventario/base-de-datos.md).
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
-  * `Bodega`: bodegas donde se recibe la mercancía (estructura mínima: `bodegaId`, `nombre`).
+  * `Bodega`: bodegas donde se recibe la mercancía (`bodegaId`, `nombre`, `descripcion`).
   * `Recepcion`: llegadas de mercancía a una bodega.
 * **Relaciones:** `Recepcion` → `Articulo` (`fkRecepcionArticulo`) y `Recepcion` → `Bodega` (`fkRecepcionBodega`), ambas muchos a uno.
 
