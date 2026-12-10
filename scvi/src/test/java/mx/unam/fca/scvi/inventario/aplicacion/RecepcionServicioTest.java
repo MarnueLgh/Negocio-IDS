@@ -61,6 +61,9 @@ class RecepcionServicioTest {
     @Mock
     private ArticuloServicio articuloServicio;
 
+    @Mock
+    private ExistenciaUbicacionServicio existenciaUbicacionServicio;
+
     @InjectMocks
     private RecepcionServicio recepcionServicio;
 
@@ -79,7 +82,7 @@ class RecepcionServicioTest {
     }
 
     private void prepararArticuloYBodega(Articulo articulo) {
-        when(articuloServicio.obtenerArticulo(1L)).thenReturn(articulo);
+        when(articuloServicio.obtenerEntidadArticulo(1L)).thenReturn(articulo);
         lenient().when(bodegaRepositorio.findById(1L))
                 .thenReturn(Optional.of(Bodega.builder().bodegaId(1L).nombre("Bodega Central").build()));
         lenient().when(recepcionRepositorio.save(any(Recepcion.class))).thenAnswer(invocacion -> {
@@ -146,7 +149,7 @@ class RecepcionServicioTest {
 
     @Test
     void registrarEnBodegaInexistenteLanzaExcepcion() {
-        when(articuloServicio.obtenerArticulo(1L)).thenReturn(crearArticulo(TipoArticulo.NO_PERECEDERO, true));
+        when(articuloServicio.obtenerEntidadArticulo(1L)).thenReturn(crearArticulo(TipoArticulo.NO_PERECEDERO, true));
         when(bodegaRepositorio.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(BodegaNoEncontradaExcepcion.class, () -> recepcionServicio.registrarRecepcion(
