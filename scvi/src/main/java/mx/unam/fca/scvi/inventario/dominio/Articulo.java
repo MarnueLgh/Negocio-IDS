@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.dominio;
 
+import java.time.LocalDateTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,9 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloSolicitudDto;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -81,11 +80,11 @@ public class Articulo {
     @Column(nullable = false)
     private Integer existenciasMaximas;
 
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal precio;
+    @Column(nullable = false, columnDefinition = "DECIMAL(12,2)")
+    private Double precio;
 
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal costo;
+    @Column(nullable = false, columnDefinition = "DECIMAL(12,2)")
+    private Double costo;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
@@ -97,4 +96,11 @@ public class Articulo {
     @Builder.Default
     @Column(nullable = false)
     private Boolean activo = true;
+
+    /** Motivo de la baja lógica (INV-05); nulo mientras el artículo está activo. */
+    @Column(length = 255)
+    private String motivoBaja;
+
+    /** Fecha y hora de la baja lógica (INV-05). */
+    private LocalDateTime fechaBaja;
 }
