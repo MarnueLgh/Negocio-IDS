@@ -6,29 +6,32 @@ import mx.unam.fca.scvi.inventario.aplicacion.RecepcionServicio;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.RecepcionRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.RecepcionSolicitudDto;
 import mx.unam.fca.scvi.inventario.dominio.Recepcion;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 /**
- * API REST de llegada de mercancía (/api/inventario/recepciones), INV-07.
+ * API REST de llegada de mercancía (/api/inventario/recepciones), historias
+ * INV-07 e INV-08.
  * Responsabilidad principal: recibir las peticiones HTTP, validar la entrada
  * con {@code @Valid} y delegar en RecepcionServicio. Devuelve DTOs, nunca la
- * entidad Recepcion.
+ * entidad Recepcion. Si se recibe costoUnitario distinto al costo actual en
+ * estado BUENO, actualiza automáticamente el costo y guarda historial (INV-08).
  * Respuestas de error: 400 si la entrada es inválida o incumple una regla de
  * negocio, y 404 si el artículo o la bodega no existen.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Saucedo Oscar Equipo 1
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @RestController
 @RequestMapping("/api/inventario/recepciones")
@@ -42,15 +45,14 @@ public class RecepcionControlador {
      * existencias del artículo.
      *
      * @param solicitud datos de la recepción en el cuerpo de la petición.
-     * @return recepción guardada, con HTTP 201.
+     * @return recepción guardada, con HTTP 200.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author Islas López Isis Jezabel Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 06-12-2026
      */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
     public RecepcionRespuestaDto registrarRecepcion(@Valid @RequestBody RecepcionSolicitudDto solicitud) {
         return recepcionServicio.registrarRecepcion(solicitud);
     }
@@ -62,7 +64,6 @@ public class RecepcionControlador {
      * @author Olvera Ramírez Anuar Manuel Equipo 3
      *
      * Fecha creación: 09-11-2026
-     *
      * Fecha modificación: 09-11-2026
      */
     @GetMapping
