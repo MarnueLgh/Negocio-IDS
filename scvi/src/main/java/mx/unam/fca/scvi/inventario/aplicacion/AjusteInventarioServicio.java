@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion;
 
+import mx.unam.fca.scvi.inventario.dominio.Ubicacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.AjusteRespuestaDto;
@@ -63,6 +64,7 @@ public class AjusteInventarioServicio {
     private final IBodegaRepositorio bodegaRepositorio;
     private final ArticuloServicio articuloServicio;
     private final ApplicationEventPublisher publicadorEventos;
+    private final ExistenciaUbicacionServicio existenciaUbicacionServicio;
 
     /**
      * Registra un ajuste de existencias por discrepancia y actualiza el stock
@@ -103,6 +105,16 @@ public class AjusteInventarioServicio {
         int existenciasAnteriores = articulo.getExistencias();
         int existenciasPosteriores = aplicarAjusteEnStock(articulo.getArticuloId(), existenciasAnteriores,
                 solicitud.getTipo(), solicitud.getCantidad());
+
+        // INV-15: el ajuste también actualiza lo registrado en la bodega del ajuste.
+        Ubicacion enBodega = new Ubicacion(bodega, null);
+        if (solicitud.getTipo() == TipoAjuste.INCREMENTO) {
+            existenciaUbicacionServicio.sumar(articulo, enBodega, solicitud.getCantidad());
+        } else if (existenciaUbicacionServicio.descontarDisponible(articulo.getArticuloId(), enBodega,
+                solicitud.getCantidad()) < solicitud.getCantidad()) {
+            log.warn("La bodega {} no tenía registradas todas las unidades del artículo {} que se ajustaron",
+                    bodega.getBodegaId(), articulo.getArticuloId());
+        }
 
         AjusteInventario ajuste = AjusteInventario.builder()
                 .articulo(articulo)

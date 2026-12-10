@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion;
 
+import mx.unam.fca.scvi.inventario.dominio.Ubicacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ArticuloNoEncontradoExcepcion;
@@ -28,6 +29,8 @@ public class InventarioFachada implements InventarioAPI {
 
     private final IArticuloRepositorio articuloRepositorio;
     private final ApplicationEventPublisher publicadorEventos;
+    private final UbicacionServicio ubicacionServicio;
+    private final ExistenciaUbicacionServicio existenciaUbicacionServicio;
 
     @Override
     @Transactional(readOnly = true)
@@ -48,12 +51,42 @@ public class InventarioFachada implements InventarioAPI {
         }
 
         int restantes = articulo.getExistencias() - cantidad;
-        if (articulo.getExistenciasMinimas() != null && restantes <= articulo.getExistenciasMinimas()) {
-            publicadorEventos.publishEvent(new ExistenciaBajoMinimoEvento(articuloId, articulo.getNombre(),
-                    restantes, articulo.getExistenciasMinimas(), "VENTA"));
-        }
+        avisarSiQuedaBajoMinimo(articulo, restantes);
         log.info("Se descontaron {} unidades del artículo {}; quedan {}", cantidad, articuloId, restantes);
         return restantes;
+    }
+
+    @Override
+    @Transactional
+    public int registrarSalidaVenta(Long articuloId, Long almacenId, int cantidad) {
+        if (cantidad <= 0) {
+            throw new ExistenciasInsuficientesExcepcion("La cantidad vendida debe ser mayor que cero");
+        }
+        Articulo articulo = buscarArticuloActivo(articuloId);
+        Ubicacion almacen = new Ubicacion(null, ubicacionServicio.buscarAlmacen(almacenId));
+        existenciaUbicacionServicio.descontar(articuloId, almacen, cantidad);
+        if (articuloRepositorio.descontarExistencias(articuloId, cantidad) == 0) {
+            throw new ExistenciasInsuficientesExcepcion("El artículo " + articuloId + " solo tiene "
+                    + articulo.getExistencias() + " existencias y se pidieron " + cantidad);
+        }
+        int restantes = articulo.getExistencias() - cantidad;
+        avisarSiQuedaBajoMinimo(articulo, restantes);
+        log.info("Venta: salida de {} unidades del artículo {} desde {}; quedan {} en total",
+                cantidad, articuloId, almacen.descripcion(), restantes);
+        return restantes;
+    }
+
+    /**
+     * Publica la alerta de INV-14 si las existencias quedan en el mínimo o abajo.
+     *
+     * @param articulo  artículo afectado.
+     * @param restantes existencias que quedan.
+     */
+    private void avisarSiQuedaBajoMinimo(Articulo articulo, int restantes) {
+        if (articulo.getExistenciasMinimas() != null && restantes <= articulo.getExistenciasMinimas()) {
+            publicadorEventos.publishEvent(new ExistenciaBajoMinimoEvento(articulo.getArticuloId(),
+                    articulo.getNombre(), restantes, articulo.getExistenciasMinimas(), "VENTA"));
+        }
     }
 
     private Articulo buscarArticuloActivo(Long articuloId) {
