@@ -8,7 +8,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,7 +43,7 @@ class ArticuloSolicitudDtoTest {
                 .nombre("Leche entera").codigoBarras("7501000000001").marca("Lala")
                 .proveedor("Distribuidora Norte").unidadMedida("litro")
                 .existencias(10).existenciasMinimas(5).existenciasMaximas(50)
-                .precio(new BigDecimal("28.50")).costo(new BigDecimal("21.00"))
+                .precio(28.50).costo(21.00)
                 .tipo(TipoArticulo.PERECEDERO).fechaCaducidad(LocalDate.of(2026, 12, 31))
                 .build();
     }
@@ -90,7 +89,7 @@ class ArticuloSolicitudDtoTest {
     @Test
     void precioNegativoEsInvalido() {
         ArticuloSolicitudDto solicitud = crearSolicitudValida();
-        solicitud.setPrecio(new BigDecimal("-1.00"));
+        solicitud.setPrecio(-1.00);
 
         assertEquals("El precio no puede ser negativo", obtenerUnicoMensaje(solicitud));
     }

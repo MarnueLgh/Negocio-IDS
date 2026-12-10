@@ -3,31 +3,40 @@ package mx.unam.fca.scvi.inventario.api;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.unam.fca.scvi.inventario.aplicacion.ArticuloServicio;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloPrecioCostoSolicitudDto;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloSolicitudDto;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.HistorialPrecioCostoRespuestaDto;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 /**
- * API REST del catálogo de artículos (/api/inventario/articulos).
+ * API REST del catálogo de artículos (/api/inventario/articulos), historias
+ * INV-04, INV-06 e INV-08.
  * Responsabilidad principal: recibir las peticiones HTTP, validar la entrada
- * con {@code @Valid} y delegar en ArticuloServicio.
- * Respuestas de error: 400 si la entrada es inválida, 404 si el artículo no
- * existe y 409 si el código de barras ya está registrado.
+ * con {@code @Valid} y delegar en ArticuloServicio devolviendo DTOs sin
+ * exponer directamente la entidad JPA Articulo. Permite registrar, listar,
+ * consultar, modificar precio/costo con motivo y consultar el historial de
+ * cambios de precio y costo.
+ * Respuestas de error: 400 si la entrada es inválida o no hay cambio real, 404
+ * si el artículo no existe y 409 si el código de barras ya está registrado.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Saucedo Oscar Equipo 1
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @RestController
 @RequestMapping("/api/inventario/articulos")
@@ -40,31 +49,34 @@ public class ArticuloControlador {
      * Registra un artículo nuevo.
      *
      * @param solicitud datos del artículo en el cuerpo de la petición.
-     * @return artículo guardado, con HTTP 201.
+     * @return DTO del artículo guardado, con HTTP 200.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 06-12-2026
      */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Articulo registrarArticulo(@Valid @RequestBody ArticuloSolicitudDto solicitud) {
+    public ArticuloRespuestaDto registrarArticulo(@Valid @RequestBody ArticuloSolicitudDto solicitud) {
         return articuloServicio.registrarArticulo(solicitud);
     }
 
     /**
      * Lista los artículos registrados.
      *
-     * @return lista de artículos, con HTTP 200.
+     * @return lista de DTOs de artículos, con HTTP 200.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @GetMapping
-    public List<Articulo> listarArticulos() {
+    public List<ArticuloRespuestaDto> listarArticulos() {
         return articuloServicio.listarArticulos();
     }
 
@@ -72,15 +84,61 @@ public class ArticuloControlador {
      * Obtiene un artículo por su identificador.
      *
      * @param articuloId identificador del artículo.
-     * @return artículo encontrado, con HTTP 200 (404 si no existe).
+     * @return DTO del artículo encontrado, con HTTP 200 (404 si no existe).
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @GetMapping("/{articuloId}")
-    public Articulo obtenerArticulo(@PathVariable Long articuloId) {
+    public ArticuloRespuestaDto obtenerArticulo(@PathVariable Long articuloId) {
         return articuloServicio.obtenerArticulo(articuloId);
+    }
+
+    /**
+     * Modifica el precio y/o el costo de un artículo activo registrando el
+     * motivo obligatorio en el historial (historia INV-06). No permite editar
+     * existencias.
+     *
+     * @param articuloId identificador del artículo a modificar.
+     * @param solicitud  nuevos valores de precio/costo y motivo obligatorio.
+     * @return DTO del artículo actualizado, con HTTP 200 (400 si los datos son
+     *         inválidos o no hay cambios; 404 si el artículo no existe).
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @PutMapping("/{articuloId}/precio-costo")
+    public ArticuloRespuestaDto actualizarPrecioCosto(
+            @PathVariable Long articuloId,
+            @Valid @RequestBody ArticuloPrecioCostoSolicitudDto solicitud) {
+        return articuloServicio.actualizarPrecioCosto(articuloId, solicitud);
+    }
+
+    /**
+     * Consulta el historial de cambios de precio y costo (manuales de INV-06 y
+     * por restock de INV-08) de un artículo específico.
+     *
+     * @param articuloId identificador del artículo cuyo historial se consulta.
+     * @return lista de registros históricos del más reciente al más antiguo,
+     *         con HTTP 200 (404 si el artículo no existe).
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/{articuloId}/historial-precio-costo")
+    public List<HistorialPrecioCostoRespuestaDto> listarHistorialPrecioCosto(@PathVariable Long articuloId) {
+        return articuloServicio.listarHistorialPrecioCosto(articuloId);
     }
 }
