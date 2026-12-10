@@ -6,30 +6,36 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 /**
- * Contrato de acceso a datos de la tabla Articulo.
- * Responsabilidad principal: proveer las operaciones de persistencia del
- * catálogo de artículos; Spring Data JPA genera la implementación.
+ * Contrato de acceso a datos de la tabla Articulo (historias INV-04, INV-06,
+ * INV-07, INV-08, INV-11 e INV-13).
+ * Responsabilidad principal: proveer las operaciones de persistencia,
+ * actualización atómica de existencias y consultas de reportes del catálogo de
+ * artículos; Spring Data JPA genera la implementación.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González Saucedo Oscar Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
 
     /**
      * Comprueba si ya existe un artículo con el código de barras indicado.
-     * El nombre está en inglés porque Spring Data arma la consulta a partir
-     * de las palabras clave del método (existsBy).
+     * El nombre está en inglés porque Spring Data arma la consulta a partir de
+     * las palabras clave del método (regla 4.7.1).
      *
      * @param codigoBarras código de barras que se desea verificar.
      * @return true si la tabla Articulo ya tiene ese código de barras.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
      *
      * Fecha creación: 09-11-2026
-     *
      * Fecha modificación: 09-11-2026
      */
     boolean existsByCodigoBarras(String codigoBarras);
@@ -38,19 +44,34 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
      * Suma la cantidad indicada a las existencias de un artículo en la tabla
      * Articulo con una sola sentencia UPDATE. La suma se hace en la base de
      * datos para que dos recepciones simultáneas del mismo artículo no se
-     * pisen (no se lee el valor, se suma y se escribe desde Java).
-     * Debe llamarse dentro de una transacción.
+     * pisen. Limpia el contexto de persistencia al finalizar para evitar datos
+     * desactualizados en memoria dentro de la misma transacción.
      *
      * @param articuloId identificador del artículo cuyas existencias cambian.
      * @param cantidad   unidades que se suman; positiva en una recepción.
      * @return número de filas actualizadas: 1 si el artículo existe, 0 si no.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
-     *
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Articulo a SET a.existencias = a.existencias + :cantidad WHERE a.articuloId = :articuloId")
     int sumarExistencias(@Param("articuloId") Long articuloId, @Param("cantidad") Integer cantidad);
+
+    /**
+     * Obtiene todos los artículos activos registrados en la tabla Articulo
+     * para reportes operativos. El nombre está en inglés por ser consulta
+     * derivada de Spring Data (regla 4.7.1).
+     *
+     * @return lista de artículos activos; vacía si no hay ninguno.
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     * Fecha creación: 26-11-2026
+     * Fecha modificación: 26-11-2026
+     */
+    List<Articulo> findByActivoTrue();
 }
