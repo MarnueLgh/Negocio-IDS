@@ -17,10 +17,11 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Repository
 public class ZonaDao {
@@ -77,7 +78,7 @@ public class ZonaDao {
     }
 
     public int contarEmpleados(long zonaId) {
-        return em.createQuery("SELECT COUNT(e) FROM Empleado e WHERE e.zonaId = :zona", Long.class)
+        return em.createQuery("SELECT COUNT(e) FROM Empleado e JOIN e.zonaIds z WHERE z = :zona", Long.class)
                 .setParameter("zona", zonaId)
                 .getSingleResult().intValue();
     }
@@ -100,11 +101,32 @@ public class ZonaDao {
         return clientes.size();
     }
 
+    /**
+     * Cambia la zona origen por la destino en los vendedores que la atienden; conserva sus demás zonas (V-05).
+     * Si un vendedor ya atendía ambas, solo se quita la zona origen.
+     *
+     * @param zonaOrigenId  zona que dejan de atender.
+     * @param zonaDestinoId zona que pasan a atender.
+     * @return número de vendedores que atendían la zona origen.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     public int moverVendedores(long zonaOrigenId, long zonaDestinoId) {
-        List<Empleado> empleados = em.createQuery("SELECT e FROM Empleado e WHERE e.zonaId = :zona", Empleado.class)
+        List<Empleado> empleados = em.createQuery("SELECT e FROM Empleado e JOIN e.zonaIds z WHERE z = :zona",
+                        Empleado.class)
                 .setParameter("zona", zonaOrigenId)
                 .getResultList();
-        empleados.forEach(e -> e.setZonaId(zonaDestinoId));
+        for (Empleado empleado : empleados) {
+            empleado.getZonaIds().remove(zonaOrigenId);
+            empleado.getZonaIds().add(zonaDestinoId);
+            if (empleado.getZonaId() == zonaOrigenId) {
+                empleado.setZonaId(zonaDestinoId);
+            }
+        }
         em.flush();
         return empleados.size();
     }
