@@ -172,7 +172,6 @@ public class AsignacionVendedorService {
      * Fecha modificación: 08-12-2026
      */
     private boolean atiendeZona(Empleado vendedor, Cliente cliente) {
-        //return vendedor.getZonaIds().contains(cliente.getZonaId());
         if (vendedor == null || cliente == null) {
         return false;
         }
