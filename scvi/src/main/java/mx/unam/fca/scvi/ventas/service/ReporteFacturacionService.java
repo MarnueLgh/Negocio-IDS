@@ -3,6 +3,7 @@ package mx.unam.fca.scvi.ventas.service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import mx.unam.fca.scvi.ventas.common.NoEncontradoException;
 import mx.unam.fca.scvi.ventas.common.Reglas;
 import mx.unam.fca.scvi.ventas.dao.ClienteDao;
 import mx.unam.fca.scvi.ventas.dao.PedidoDao;
@@ -10,6 +11,7 @@ import mx.unam.fca.scvi.ventas.dao.ReporteFacturacionDao;
 import mx.unam.fca.scvi.ventas.dao.VendedorDao;
 import mx.unam.fca.scvi.ventas.integracion.InventarioGateway;
 import mx.unam.fca.scvi.ventas.model.Pedido;
+import mx.unam.fca.scvi.ventas.model.ResumenFacturacionVendedor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -68,6 +71,36 @@ public class ReporteFacturacionService {
     public List<Map<String, Object>> facturacionPorVendedor(LocalDate desde, LocalDate hasta) {
         Reglas.periodo(desde, hasta);
         return Reglas.conDatos(reporteDao.porVendedor(desde, hasta));
+    }
+
+    /**
+     * Consulta el total facturado por un vendedor en un periodo con el detalle de sus facturas (V-14).
+     * Incluye a vendedores dados de baja y omite las facturas canceladas.
+     *
+     * @param vendedorId identificador del vendedor; un cajero no es válido.
+     * @param desde      primer día del periodo, incluido.
+     * @param hasta      último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen.
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el vendedor no existe o no tiene
+     * facturación en el periodo.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public ResumenFacturacionVendedor consultarFacturacionDeVendedor(long vendedorId, LocalDate desde,
+                                                                     LocalDate hasta) {
+        Reglas.periodo(desde, hasta);
+        String vendedor = Reglas.encontrado(vendedorDao.buscarPorId(vendedorId), Reglas.ID_INEXISTENTE).getNombre();
+        ResumenFacturacionVendedor resumen = ResumenFacturacionVendedor.crear(vendedorId, vendedor, desde, hasta,
+                reporteDao.listarFacturasDeVendedor(vendedorId, desde, hasta));
+        if (resumen.facturas().isEmpty()) {
+            throw new NoEncontradoException("El vendedor " + vendedor + " no tiene facturación en el periodo");
+        }
+        return resumen;
     }
 
     /** Reporte 15: por producto; si se indica articuloId, solo ese producto. */
