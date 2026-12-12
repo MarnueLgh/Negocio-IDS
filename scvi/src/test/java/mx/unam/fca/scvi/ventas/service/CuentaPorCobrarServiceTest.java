@@ -35,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @PruebaIntegracion
 class CuentaPorCobrarServiceTest {
@@ -125,7 +125,7 @@ class CuentaPorCobrarServiceTest {
         List<CuentaPorCobrar> deCliente = cuentaService.porCliente(cliente.getClienteId());
         assertEquals(1, deCliente.size());
         LocalDate hoy = LocalDate.now();
-        assertTrue(cuentaService.porPeriodo(hoy, hoy).stream().anyMatch(c -> c.getCuentaId() == cuentaId));
+        assertTrue(cuentaService.porPeriodo(hoy, hoy).cuentas().stream().anyMatch(c -> c.getCuentaId() == cuentaId));
     }
 
     @Test
