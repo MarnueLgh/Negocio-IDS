@@ -3,6 +3,7 @@ package mx.unam.fca.scvi.ventas.service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import mx.unam.fca.scvi.ventas.common.NoEncontradoException;
 import mx.unam.fca.scvi.ventas.common.Reglas;
 import mx.unam.fca.scvi.ventas.dao.ClienteDao;
 import mx.unam.fca.scvi.ventas.dao.ReporteVendedorDao;
@@ -20,10 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
@@ -62,9 +64,29 @@ public class ReporteVendedorService {
         return Reglas.conDatos(reporteDao.vendedoresDeCliente(clienteId));
     }
 
+    /**
+     * Consulta los vendedores activos asignados a una zona o a todas (V-05).
+     *
+     * @param zonaId identificador de la zona; nulo para consultar todas.
+     * @return una fila por cada vendedor y zona que atiende.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si la zona no existe o no hay vendedores asignados.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     public List<Map<String, Object>> vendedoresPorZona(Long zonaId) {
-        validarZona(zonaId);
-        return Reglas.conDatos(filtrarZona(reporteDao.vendedoresPorZona(), zonaId));
+        if (zonaId == null) {
+            return Reglas.conDatos(reporteDao.vendedoresPorZona());
+        }
+        String zona = Reglas.encontrado(zonaDao.buscarPorId(zonaId), Reglas.ID_INEXISTENTE).getNombre();
+        List<Map<String, Object>> vendedores = filtrarZona(reporteDao.vendedoresPorZona(), zonaId);
+        if (vendedores.isEmpty()) {
+            throw new NoEncontradoException("La zona " + zona + " no tiene vendedores asignados");
+        }
+        return vendedores;
     }
 
     public List<Map<String, Object>> clientesPorZona(Long zonaId) {
