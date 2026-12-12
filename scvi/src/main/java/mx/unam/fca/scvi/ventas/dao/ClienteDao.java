@@ -3,6 +3,7 @@ package mx.unam.fca.scvi.ventas.dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import mx.unam.fca.scvi.ventas.model.Cliente;
 import org.springframework.stereotype.Repository;
@@ -16,10 +17,11 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Repository
 public class ClienteDao {
@@ -72,6 +74,27 @@ public class ClienteDao {
                 .setParameter("rfc", rfc)
                 .setMaxResults(1)
                 .getResultStream().findFirst();
+    }
+
+    /**
+     * Busca en la tabla Cliente los registros cuyo nombre o RFC contiene el criterio, sin distinguir
+     * mayúsculas de minúsculas. Los comodines de LIKE (% y _) se tratan como texto normal.
+     *
+     * @param criterio texto, completo o parcial, del nombre o del RFC.
+     * @return clientes que coinciden, activos e inactivos, ordenados por nombre; lista vacía si no hay ninguno.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public List<Cliente> buscarPorNombreORfc(String criterio) {
+        String criterioEscapado = criterio.toLowerCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return em.createQuery("SELECT c FROM Cliente c WHERE LOWER(c.nombre) LIKE :patron ESCAPE '!'"
+                        + " OR LOWER(c.rfc) LIKE :patron ESCAPE '!' ORDER BY c.nombre, c.clienteId", Cliente.class)
+                .setParameter("patron", "%" + criterioEscapado + "%")
+                .getResultList();
     }
 
     public List<Cliente> listar() {
