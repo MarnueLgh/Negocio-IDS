@@ -114,6 +114,16 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
 
 Hibernate usa `PhysicalNamingStrategyStandardImpl`, así que los nombres de tablas y columnas son idénticos a los de las entidades (regla 7). Sin esa configuración, `codigoBarras` se convertiría en `codigo_barras`.
 
+### Listar pedidos generales (V-37)
+
+* Muestra todos los pedidos, en cualquier estado, con `pedidoId`, `clienteId`, `cliente` (nombre), `fechaPedido`, `total` y `estado`.
+* Se ordena por la fecha del pedido; los de la misma fecha, por su identificador.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/pedidos?orden={sentido}` | 200 con los pedidos; 400 si `orden` no es `ASCENDENTE` ni `DESCENDENTE` (valor por defecto); 404 si no hay pedidos |
+
 ### Reglas de negocio de `Articulo` (INV-04)
 
 * El código de barras es único (`uqArticuloCodigoBarras`); un duplicado responde HTTP 409.
