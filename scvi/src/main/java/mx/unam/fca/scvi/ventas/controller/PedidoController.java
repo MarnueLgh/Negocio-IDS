@@ -1,18 +1,20 @@
 package mx.unam.fca.scvi.ventas.controller;
 
+import java.util.List;
 import mx.unam.fca.scvi.ventas.model.Pedido;
 import mx.unam.fca.scvi.ventas.service.PedidoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * API REST para crear, consultar, entregar y cancelar pedidos (/api/pedidos).
+ * API REST para crear, consultar, modificar, entregar y cancelar pedidos (/api/pedidos).
  * Delega en PedidoService.
  *
  * Subsistema: Ventas.
@@ -20,14 +22,28 @@ import org.springframework.web.bind.annotation.RestController;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @RestController
 @RequestMapping("/api/pedidos")
 public class PedidoController {
+
+    /**
+     * Cuerpo JSON para modificar las líneas de un pedido (V-34).
+     *
+     * @param lineas lista completa de artículos que debe tener el pedido.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public record ActualizacionLineas(List<PedidoService.Solicitud.Linea> lineas) {
+    }
 
     private final PedidoService pedidoService;
 
@@ -44,6 +60,26 @@ public class PedidoController {
     @GetMapping("/{id}")
     public PedidoService.Resultado obtener(@PathVariable("id") long id) {
         return pedidoService.obtener(id);
+    }
+
+    /**
+     * Sustituye los artículos y cantidades de un pedido pendiente (PUT /api/pedidos/{id}/lineas).
+     *
+     * @param id    identificador del pedido.
+     * @param datos lista completa de artículos; los que no se envían se quitan del pedido.
+     * @return pedido con importes recalculados y sus líneas (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el pedido o un artículo no existe (HTTP 404).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si no se cumple alguna regla (HTTP 422).
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @PutMapping("/{id}/lineas")
+    public PedidoService.Resultado actualizarLineas(@PathVariable("id") long id,
+                                                    @RequestBody ActualizacionLineas datos) {
+        return pedidoService.actualizarLineas(id, datos.lineas());
     }
 
     @PostMapping("/{id}/entregar")

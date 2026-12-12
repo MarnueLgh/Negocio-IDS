@@ -167,6 +167,29 @@ Ejemplo de cuerpo para `POST`:
 
 Los cambios en la estructura de la base de datos deberán coordinarse entre los equipos involucrados.
 
+### Modificar pedido (V-34)
+
+* Solo se modifican pedidos en estado `PENDIENTE` de clientes activos.
+* Se envía la lista completa de artículos: los que coinciden cambian de cantidad, los nuevos se agregan y los omitidos se quitan. No se admiten artículos repetidos ni un pedido vacío.
+* Los artículos que ya estaban conservan el precio pactado; los nuevos toman el precio vigente.
+* Con entregas parciales, no se puede quitar un artículo ya entregado ni bajar su cantidad de lo entregado. Si no queda nada por surtir, el pedido pasa a `ENTREGADO`.
+* Al agregar o aumentar se validan las existencias, con la misma regla de promesa de entrega que al crear el pedido.
+* Se recalculan subtotal, IVA y total. En pedidos a crédito, el saldo pendiente más el nuevo total no puede exceder el límite del cliente. Si algo falla, el pedido queda como estaba.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `PUT` | `/api/pedidos/{id}/lineas` | 200 con el pedido y sus líneas; 400 si el JSON es inválido; 404 si el pedido o un artículo no existe; 422 si no se cumple una regla |
+
+```json
+{
+  "lineas": [
+    { "codigo": "ART-001", "cantidad": 3, "promesa": false },
+    { "codigo": "ART-003", "cantidad": 10, "promesa": false }
+  ]
+}
+```
+
 ## 10. Pruebas
 
 Las funcionalidades deberán probarse antes de integrar cambios al proyecto compartido.

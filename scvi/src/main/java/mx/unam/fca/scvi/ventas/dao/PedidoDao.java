@@ -1,7 +1,9 @@
 package mx.unam.fca.scvi.ventas.dao;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -19,10 +21,11 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Repository
 public class PedidoDao {
@@ -45,6 +48,79 @@ public class PedidoDao {
 
     public Optional<Pedido> getPedido(long pedidoId) {
         return Optional.ofNullable(em.find(Pedido.class, pedidoId));
+    }
+
+    /**
+     * Obtiene un pedido y bloquea su fila hasta el fin de la transacción, para que una modificación, una entrega
+     * y una cancelación simultáneas del mismo pedido se ejecuten una después de otra.
+     *
+     * @param pedidoId identificador del pedido.
+     * @return pedido bloqueado, o vacío si no existe.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public Optional<Pedido> obtenerPedidoConBloqueo(long pedidoId) {
+        return Optional.ofNullable(em.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE));
+    }
+
+    /**
+     * Guarda en la tabla DetallePedido los cambios de una línea existente.
+     *
+     * @param detalle línea con su identificador y sus nuevos valores.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public void actualizarDetalle(DetallePedido detalle) {
+        em.merge(detalle);
+        em.flush();
+    }
+
+    /**
+     * Elimina físicamente una línea de la tabla DetallePedido. Solo debe usarse con líneas de pedidos pendientes
+     * cuyas entregas, si existen, se conservan en otra línea: así no se pierde historial de ventas.
+     *
+     * @param detallePedidoId identificador de la línea; si no existe, no se hace ningún cambio.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public void eliminarDetalle(long detallePedidoId) {
+        DetallePedido detalle = em.find(DetallePedido.class, detallePedidoId);
+        if (detalle != null) {
+            em.remove(detalle);
+            em.flush();
+        }
+    }
+
+    /**
+     * Actualiza los importes de un pedido en la tabla Pedido.
+     *
+     * @param pedidoId identificador del pedido; si no existe, no se hace ningún cambio.
+     * @param subtotal suma de los importes de las líneas.
+     * @param iva      impuesto del subtotal.
+     * @param total    subtotal más impuesto.
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public void actualizarImportes(long pedidoId, BigDecimal subtotal, BigDecimal iva, BigDecimal total) {
+        Pedido pedido = em.find(Pedido.class, pedidoId);
+        if (pedido != null) {
+            pedido.setSubtotal(subtotal);
+            pedido.setIva(iva);
+            pedido.setTotal(total);
+            em.flush();
+        }
     }
 
     public List<DetallePedido> detalles(long pedidoId) {
