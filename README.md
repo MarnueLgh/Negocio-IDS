@@ -187,6 +187,17 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
 
+### Facturación por cliente en un periodo (V-13)
+
+* Devuelve `clienteId`, `cliente` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+* Incluye las facturas emitidas de pedidos y ventas directas entre ambas fechas, incluidas; omite las canceladas.
+* `GET /api/reportes/facturacion/clientes`, sin identificador, sigue mostrando el resumen de todos los clientes.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/reportes/facturacion/clientes/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}` | 200 con el total y las facturas; 400 si falta una fecha o su formato es inválido; 404 si el cliente no existe o no tiene facturación en el periodo; 422 si `hasta` es anterior a `desde` |
+
 ## 13. Problemas conocidos
 
 [Registrar las limitaciones, errores pendientes o requisitos adicionales identificados durante el desarrollo.]

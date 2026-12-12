@@ -1,14 +1,18 @@
 package mx.unam.fca.scvi.ventas.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import mx.unam.fca.scvi.ventas.common.NoEncontradoException;
 import mx.unam.fca.scvi.ventas.common.Reglas;
 import mx.unam.fca.scvi.ventas.dao.ClienteDao;
 import mx.unam.fca.scvi.ventas.dao.PedidoDao;
 import mx.unam.fca.scvi.ventas.dao.ReporteFacturacionDao;
 import mx.unam.fca.scvi.ventas.dao.VendedorDao;
 import mx.unam.fca.scvi.ventas.integracion.InventarioGateway;
+import mx.unam.fca.scvi.ventas.model.Cliente;
+import mx.unam.fca.scvi.ventas.model.Factura;
 import mx.unam.fca.scvi.ventas.model.Pedido;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,14 +25,35 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Service
 @Transactional
 public class ReporteFacturacionService {
+
+    /**
+     * Total facturado a un cliente en un periodo y las facturas que lo componen (V-13).
+     *
+     * @param clienteId      identificador del cliente.
+     * @param cliente        nombre del cliente.
+     * @param desde          primer día del periodo.
+     * @param hasta          último día del periodo.
+     * @param totalFacturado suma del total, con IVA, de las facturas.
+     * @param facturas       facturas emitidas, ordenadas por fecha.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public record FacturacionCliente(Long clienteId, String cliente, LocalDate desde, LocalDate hasta,
+                                     BigDecimal totalFacturado, List<Factura> facturas) {
+    }
 
     private final PedidoDao pedidoDao;
     private final ReporteFacturacionDao reporteDao;
@@ -63,6 +88,36 @@ public class ReporteFacturacionService {
     public List<Map<String, Object>> facturacionPorCliente(LocalDate desde, LocalDate hasta) {
         Reglas.periodo(desde, hasta);
         return Reglas.conDatos(reporteDao.porCliente(desde, hasta));
+    }
+
+    /**
+     * Consulta el total facturado a un cliente en un periodo con el detalle de sus facturas (V-13).
+     * Incluye facturas de pedidos y de ventas directas, también de clientes dados de baja; omite las canceladas.
+     *
+     * @param clienteId identificador del cliente.
+     * @param desde     primer día del periodo, incluido.
+     * @param hasta     último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen.
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el cliente no existe o no tiene
+     * facturación en el periodo.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public FacturacionCliente consultarFacturacionDeCliente(long clienteId, LocalDate desde, LocalDate hasta) {
+        Reglas.periodo(desde, hasta);
+        Cliente cliente = Reglas.encontrado(clienteDao.buscarCliente(clienteId), Reglas.ID_INEXISTENTE);
+        List<Factura> facturas = reporteDao.listarFacturasDeCliente(clienteId, desde, hasta);
+        if (facturas.isEmpty()) {
+            throw new NoEncontradoException("El cliente " + cliente.getNombre()
+                    + " no tiene facturación en el periodo");
+        }
+        BigDecimal totalFacturado = facturas.stream().map(Factura::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new FacturacionCliente(clienteId, cliente.getNombre(), desde, hasta, totalFacturado, facturas);
     }
 
     public List<Map<String, Object>> facturacionPorVendedor(LocalDate desde, LocalDate hasta) {
