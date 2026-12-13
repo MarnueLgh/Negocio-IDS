@@ -14,7 +14,6 @@ import java.util.List;
  * @author Olvera Ramírez Anuar Manuel Equipo 3
  *
  * Fecha creación: 09-11-2026
- *
  * Fecha modificación: 09-11-2026
  */
 public interface IRecepcionRepositorio extends JpaRepository<Recepcion, Long> {
@@ -29,7 +28,6 @@ public interface IRecepcionRepositorio extends JpaRepository<Recepcion, Long> {
      * @author Olvera Ramírez Anuar Manuel Equipo 3
      *
      * Fecha creación: 09-11-2026
-     *
      * Fecha modificación: 09-11-2026
      */
     @Override

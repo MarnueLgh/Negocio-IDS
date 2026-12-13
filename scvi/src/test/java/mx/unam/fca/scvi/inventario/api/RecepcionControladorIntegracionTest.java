@@ -13,7 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.hamcrest.Matchers.hasItem;
@@ -56,7 +55,7 @@ class RecepcionControladorIntegracionTest {
                 .nombre("Leche entera").codigoBarras(codigoBarras).marca("Lala")
                 .proveedor("Distribuidora Norte").unidadMedida("litro")
                 .existencias(10).existenciasMinimas(5).existenciasMaximas(50)
-                .precio(new BigDecimal("28.50")).costo(new BigDecimal("21.00"))
+                .precio(28.50).costo(21.00)
                 .tipo(tipo).fechaCaducidad(tipo == TipoArticulo.PERECEDERO ? LocalDate.of(2026, 12, 31) : null)
                 .build());
     }
@@ -83,13 +82,13 @@ class RecepcionControladorIntegracionTest {
     }
 
     @Test
-    void registrarRecepcionBuenaDevuelve201YSumaExistencias() throws Exception {
+    void registrarRecepcionBuenaDevuelve200YSumaExistencias() throws Exception {
         Articulo articulo = crearArticulo("7501000000201", TipoArticulo.PERECEDERO);
         Long bodegaId = crearBodega("Bodega Prueba 1");
 
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON)
                         .content(crearJson(articulo.getArticuloId(), bodegaId, 5, "BUENO", "L-001")))
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recepcionId").isNumber())
                 .andExpect(jsonPath("$.nombreBodega").value("Bodega Prueba 1"))
                 .andExpect(jsonPath("$.lote").value("L-001"))
@@ -108,7 +107,7 @@ class RecepcionControladorIntegracionTest {
 
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON)
                         .content(crearJson(articulo.getArticuloId(), bodegaId, 5, "DANADO", null)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
 
         assertEquals(10, articuloRepositorio.findById(articulo.getArticuloId()).orElseThrow().getExistencias());
     }

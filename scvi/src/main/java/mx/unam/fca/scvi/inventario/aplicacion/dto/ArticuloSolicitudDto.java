@@ -1,7 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion.dto;
 
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -14,23 +13,24 @@ import lombok.Setter;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.TipoArticulo;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Datos que envía el cliente para registrar un artículo.
+ * Datos que envía el cliente para registrar un artículo (historia INV-04).
  * Responsabilidad principal: validar la entrada de la API antes de crear la
- * entidad Articulo, sin exponerla directamente. No incluye articuloId
- * porque lo genera la base de datos.
- * Reglas de negocio: textos obligatorios, existencias y montos no negativos,
- * existencias mínimas menores o iguales a las máximas y fecha de caducidad
- * obligatoria para artículos perecederos.
+ * entidad Articulo, sin exponerla directamente. No incluye articuloId porque
+ * lo genera la base de datos.
+ * Reglas de negocio: textos obligatorios, existencias y montos (Double) no
+ * negativos, existencias mínimas menores o iguales a las máximas y fecha de
+ * caducidad obligatoria para artículos perecederos.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González Saucedo Oscar Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
- *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 26-11-2026
  */
 @Getter
 @Setter
@@ -78,12 +78,12 @@ public class ArticuloSolicitudDto {
     private Integer existenciasMaximas;
 
     @NotNull(message = "El precio es obligatorio")
-    @DecimalMin(value = "0.0", message = "El precio no puede ser negativo")
-    private BigDecimal precio;
+    @PositiveOrZero(message = "El precio no puede ser negativo")
+    private Double precio;
 
     @NotNull(message = "El costo es obligatorio")
-    @DecimalMin(value = "0.0", message = "El costo no puede ser negativo")
-    private BigDecimal costo;
+    @PositiveOrZero(message = "El costo no puede ser negativo")
+    private Double costo;
 
     @NotNull(message = "El tipo es obligatorio")
     private TipoArticulo tipo;
@@ -93,15 +93,18 @@ public class ArticuloSolicitudDto {
     /**
      * Comprueba que un artículo perecedero traiga fecha de caducidad.
      * El nombre usa el prefijo "is" porque Jakarta Validation solo evalúa
-     * {@code @AssertTrue} en métodos con forma de propiedad (is/get).
+     * {@code @AssertTrue} en métodos con forma de propiedad (is/get), conforme
+     * a la regla 4.7.1.
      *
-     * @return false solo cuando el artículo es PERECEDERO y no tiene fecha
-     *         de caducidad; true en cualquier otro caso.
+     * @return false solo cuando el artículo es PERECEDERO y no tiene fecha de
+     *         caducidad; true en cualquier otro caso.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author González Saucedo Oscar Equipo 1
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @AssertTrue(message = "La fecha de caducidad es obligatoria para artículos perecederos")
     public boolean isFechaCaducidadValida() {
@@ -116,10 +119,12 @@ public class ArticuloSolicitudDto {
      * @return false cuando existenciasMinimas es mayor que
      *         existenciasMaximas; true en cualquier otro caso.
      * @author Olvera Ramírez Anuar Manuel Equipo 3
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González Saucedo Oscar Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
      *
      * Fecha creación: 09-11-2026
-     *
-     * Fecha modificación: 09-11-2026
+     * Fecha modificación: 26-11-2026
      */
     @AssertTrue(message = "Las existencias mínimas no pueden ser mayores que las máximas")
     public boolean isRangoExistenciasValido() {

@@ -15,14 +15,16 @@ import java.time.LocalDate;
  * Recepcion ni sus relaciones LAZY con Articulo y Bodega, como recomienda el
  * manual de JPA de la materia. Es inmutable (@Value).
  * Reglas de negocio: excedeMaximo indica que, tras sumar esta recepción, las
- * existencias del artículo superan sus existencias máximas; la recepción se
- * registra de todos modos porque la mercancía ya está físicamente en bodega.
+ * existencias del artículo superan sus existencias máximas.
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
+ * @author González Saucedo Oscar Equipo 1
+ * @author Islas López Isis Jezabel Equipo 1
+ * @author González de Santiago Zurisadai Equipo 1
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 09-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Value
 @Builder
