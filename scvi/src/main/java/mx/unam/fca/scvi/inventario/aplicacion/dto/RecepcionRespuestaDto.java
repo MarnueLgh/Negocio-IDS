@@ -15,7 +15,8 @@ import java.time.LocalDate;
  * Recepcion ni sus relaciones LAZY con Articulo y Bodega, como recomienda el
  * manual de JPA de la materia. Es inmutable (@Value).
  * Reglas de negocio: excedeMaximo indica que, tras sumar esta recepción, las
- * existencias del artículo superan sus existencias máximas.
+ * existencias del artículo superan sus existencias máximas; costoActualizado
+ * indica si el costo del artículo cambió automáticamente por restock (INV-08).
  *
  * @author Olvera Ramírez Anuar Manuel Equipo 3
  * @author González Saucedo Oscar Equipo 1
@@ -41,5 +42,7 @@ public class RecepcionRespuestaDto {
     EstadoMercancia estado;
     String lote;
     LocalDate fechaCaducidad;
+    Double costoUnitario;
+    boolean costoActualizado;
     boolean excedeMaximo;
 }
