@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion;
 
+import mx.unam.fca.scvi.inventario.dominio.Ubicacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.RecepcionRespuestaDto;
@@ -47,7 +48,7 @@ import java.util.List;
  *
  * Fecha creación: 09-11-2026
  *
- * Fecha modificación: 08-12-2026
+ * Fecha modificación: 10-12-2026
  */
 @Service
 @RequiredArgsConstructor
@@ -60,6 +61,7 @@ public class RecepcionServicio {
     private final IBodegaRepositorio bodegaRepositorio;
     private final IArticuloRepositorio articuloRepositorio;
     private final ArticuloServicio articuloServicio;
+    private final ExistenciaUbicacionServicio existenciaUbicacionServicio;
 
     /**
      * Registra la llegada de mercancía a una bodega. Guarda la recepción en la
@@ -127,6 +129,8 @@ public class RecepcionServicio {
         boolean costoActualizado = false;
         if (solicitud.getEstado() == EstadoMercancia.BUENO) {
             articuloRepositorio.sumarExistencias(articulo.getArticuloId(), solicitud.getCantidad());
+            // INV-09: la mercancía queda físicamente en la bodega que la recibió.
+            existenciaUbicacionServicio.sumar(articulo, new Ubicacion(bodega, null), solicitud.getCantidad());
             excedeMaximo = articulo.getExistencias() + solicitud.getCantidad() > articulo.getExistenciasMaximas();
             if (excedeMaximo) {
                 log.warn("La recepción {} deja al artículo {} por encima de sus existencias máximas ({})",
