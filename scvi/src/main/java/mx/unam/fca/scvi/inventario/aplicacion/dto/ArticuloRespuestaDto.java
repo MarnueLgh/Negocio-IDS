@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion.dto;
 
+import java.time.ZoneId;
 import lombok.Builder;
 import lombok.Value;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
@@ -44,6 +45,12 @@ public class ArticuloRespuestaDto {
     Boolean activo;
     boolean bajoStock;
 
+    /** INV-12: perecedero que caduca dentro de los próximos 30 días (o ya caducó). */
+    boolean proximoACaducar;
+
+    /** Días que se consideran "próximo a caducar" en INV-12. */
+    public static final int DIAS_PROXIMO_A_CADUCAR = 30;
+
     /**
      * Crea un DTO de respuesta inmutable a partir de una entidad Articulo,
      * calculando si el artículo se encuentra en nivel de bajo stock.
@@ -61,6 +68,11 @@ public class ArticuloRespuestaDto {
         boolean esBajoStock = articulo.getExistencias() != null
                 && articulo.getExistenciasMinimas() != null
                 && articulo.getExistencias() <= articulo.getExistenciasMinimas();
+
+        boolean esProximoACaducar = articulo.getTipo() == TipoArticulo.PERECEDERO
+                && articulo.getFechaCaducidad() != null
+                && !articulo.getFechaCaducidad().isAfter(
+                        LocalDate.now(ZoneId.of("America/Mexico_City")).plusDays(DIAS_PROXIMO_A_CADUCAR));
 
         return ArticuloRespuestaDto.builder()
                 .articuloId(articulo.getArticuloId())
@@ -80,6 +92,7 @@ public class ArticuloRespuestaDto {
                 .fechaCaducidad(articulo.getFechaCaducidad())
                 .activo(articulo.getActivo())
                 .bajoStock(esBajoStock)
+                .proximoACaducar(esProximoACaducar)
                 .build();
     }
 }

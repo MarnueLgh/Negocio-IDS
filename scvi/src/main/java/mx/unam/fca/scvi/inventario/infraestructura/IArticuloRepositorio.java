@@ -197,4 +197,36 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
             + "SELECT j.ajusteId FROM AjusteInventario j WHERE j.articulo = a "
             + "AND j.tipo = :tipo AND j.fechaAjuste >= :desde) ORDER BY a.nombre")
     List<Articulo> listarArticulosSinSalidaDesde(@Param("desde") LocalDate desde, @Param("tipo") TipoAjuste tipo);
+
+    /**
+     * Búsqueda de artículos activos con filtros opcionales (INV-12). Los
+     * textos se comparan sin distinguir mayúsculas y por coincidencia parcial;
+     * un texto vacío no filtra. Si limiteCaducidad es nulo no se filtra por
+     * caducidad; si trae fecha, solo regresa perecederos que caducan a más
+     * tardar ese día.
+     *
+     * @param articuloId      identificador exacto o null.
+     * @param nombre          parte del nombre ("" para no filtrar).
+     * @param proveedor       parte del proveedor ("" para no filtrar).
+     * @param marca           parte de la marca ("" para no filtrar).
+     * @param limiteCaducidad fecha límite de caducidad o null.
+     * @return artículos que cumplen todos los filtros, ordenados por nombre.
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @Query("SELECT a FROM Articulo a WHERE a.activo = true "
+            + "AND (:articuloId IS NULL OR a.articuloId = :articuloId) "
+            + "AND LOWER(a.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')) "
+            + "AND LOWER(a.proveedor) LIKE LOWER(CONCAT('%', :proveedor, '%')) "
+            + "AND LOWER(a.marca) LIKE LOWER(CONCAT('%', :marca, '%')) "
+            + "AND (CAST(:limiteCaducidad AS LocalDate) IS NULL OR (a.fechaCaducidad IS NOT NULL "
+            + "AND a.fechaCaducidad <= :limiteCaducidad)) "
+            + "ORDER BY a.nombre")
+    List<Articulo> consultarArticulos(@Param("articuloId") Long articuloId,
+                                      @Param("nombre") String nombre,
+                                      @Param("proveedor") String proveedor,
+                                      @Param("marca") String marca,
+                                      @Param("limiteCaducidad") LocalDate limiteCaducidad);
 }

@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.api;
 
+import org.springframework.web.bind.annotation.RequestParam;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloBajaSolicitudDto;
 import org.springframework.web.bind.annotation.PatchMapping;
 import jakarta.validation.Valid;
@@ -80,6 +81,32 @@ public class ArticuloControlador {
     @GetMapping
     public List<ArticuloRespuestaDto> listarArticulos() {
         return articuloServicio.listarArticulos();
+    }
+
+    /**
+     * Consulta de inventario con filtros opcionales (INV-12), por ejemplo
+     * /api/inventario/articulos/consulta?marca=Lala&diasCaducidad=15.
+     * Responde 400 si diasCaducidad es negativo.
+     *
+     * @param articuloId    ID exacto, opcional.
+     * @param nombre        parte del nombre, opcional.
+     * @param proveedor     parte del proveedor, opcional.
+     * @param marca         parte de la marca, opcional.
+     * @param diasCaducidad perecederos que caducan en esos días, opcional.
+     * @return artículos encontrados con sus existencias, con HTTP 200.
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @GetMapping("/consulta")
+    public List<ArticuloRespuestaDto> consultarArticulos(
+            @RequestParam(required = false) Long articuloId,
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String proveedor,
+            @RequestParam(required = false) String marca,
+            @RequestParam(required = false) Integer diasCaducidad) {
+        return articuloServicio.consultarArticulos(articuloId, nombre, proveedor, marca, diasCaducidad);
     }
 
     /**
