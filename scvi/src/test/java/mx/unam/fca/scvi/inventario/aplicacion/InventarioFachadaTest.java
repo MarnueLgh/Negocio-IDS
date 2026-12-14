@@ -39,6 +39,12 @@ class InventarioFachadaTest {
     @Mock
     private ApplicationEventPublisher publicadorEventos;
 
+    @Mock
+    private UbicacionServicio ubicacionServicio;
+
+    @Mock
+    private ExistenciaUbicacionServicio existenciaUbicacionServicio;
+
     @InjectMocks
     private InventarioFachada inventario;
 

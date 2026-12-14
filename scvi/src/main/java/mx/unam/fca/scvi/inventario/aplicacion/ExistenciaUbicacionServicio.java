@@ -121,4 +121,29 @@ public class ExistenciaUbicacionServicio {
                 ? existenciaRepositorio.findByArticuloArticuloIdAndBodegaBodegaId(articuloId, ubicacion.bodega().getBodegaId())
                 : existenciaRepositorio.findByArticuloArticuloIdAndAlmacenAlmacenId(articuloId, ubicacion.almacen().getAlmacenId());
     }
+
+    /**
+     * Descuenta de una ubicación lo que alcance, sin fallar. Lo usan los
+     * ajustes de INV-11 en registros anteriores a INV-09, donde la bodega
+     * puede no tener registrado todo lo que el artículo tiene en total.
+     *
+     * @param articuloId artículo.
+     * @param ubicacion  bodega o almacén.
+     * @param cantidad   unidades a descontar.
+     * @return unidades que sí se descontaron.
+     * @author González de Santiago Zurisadai Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @Transactional
+    public int descontarDisponible(Long articuloId, Ubicacion ubicacion, int cantidad) {
+        Optional<ExistenciaUbicacion> existencia = buscar(articuloId, ubicacion);
+        if (existencia.isEmpty() || existencia.get().getCantidad() == 0) {
+            return 0;
+        }
+        int aDescontar = Math.min(cantidad, existencia.get().getCantidad());
+        existenciaRepositorio.descontar(existencia.get().getExistenciaUbicacionId(), aDescontar);
+        return aDescontar;
+    }
 }

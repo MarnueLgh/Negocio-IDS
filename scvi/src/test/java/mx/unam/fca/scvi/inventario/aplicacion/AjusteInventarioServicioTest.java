@@ -71,6 +71,9 @@ class AjusteInventarioServicioTest {
     @Mock
     private ApplicationEventPublisher publicadorEventos;
 
+    @Mock
+    private ExistenciaUbicacionServicio existenciaUbicacionServicio;
+
     @InjectMocks
     private AjusteInventarioServicio ajusteServicio;
 

@@ -25,10 +25,25 @@ public interface InventarioAPI {
     /**
      * Descuenta existencias dentro de la transacción de quien llama, por
      * ejemplo al registrar una venta. Si falla, la venta tampoco se guarda.
+     * Solo cambia el total; para una venta que sale de un almacén conviene
+     * registrarSalidaVenta, que también descuenta en ese almacén.
      *
      * @param articuloId identificador del artículo.
      * @param cantidad   unidades a descontar, mayor que cero.
      * @return existencias que quedan.
      */
     int descontarExistencias(Long articuloId, int cantidad);
+
+    /**
+     * Registra la salida de mercancía por una venta (INV-15). Descuenta del
+     * almacén de distribución que surte la venta y del total del artículo,
+     * en la transacción de la venta. Si el almacén no tiene suficiente, la
+     * venta no procede.
+     *
+     * @param articuloId artículo vendido.
+     * @param almacenId  almacén de distribución que surte la venta.
+     * @param cantidad   unidades vendidas, mayor que cero.
+     * @return existencias totales que quedan del artículo.
+     */
+    int registrarSalidaVenta(Long articuloId, Long almacenId, int cantidad);
 }
