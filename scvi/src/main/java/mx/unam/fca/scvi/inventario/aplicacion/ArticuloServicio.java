@@ -1,5 +1,6 @@
 package mx.unam.fca.scvi.inventario.aplicacion;
 
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloBajaSolicitudDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloPrecioCostoSolicitudDto;
@@ -366,5 +367,37 @@ public class ArticuloServicio {
             return null;
         }
         return texto.trim();
+    }
+
+    /**
+     * Da de baja un artículo de forma lógica (INV-05): cambia activo a false
+     * y guarda el motivo y la fecha. Nunca se borra el registro, así que sus
+     * recepciones, ajustes e historial de precios siguen consultables. Un
+     * artículo inactivo ya no admite recepciones (INV-07), ajustes (INV-11)
+     * ni ventas por InventarioAPI.
+     *
+     * @param articuloId identificador del artículo.
+     * @param solicitud  motivo de la baja.
+     * @return DTO del artículo ya inactivo.
+     * @throws ArticuloNoEncontradoExcepcion   si el artículo no existe.
+     * @throws ReglaNegocioInventarioExcepcion si el artículo ya estaba dado de baja.
+     * @author Islas López Isis Jezabel Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @Transactional
+    public ArticuloRespuestaDto darDeBajaArticulo(Long articuloId, ArticuloBajaSolicitudDto solicitud) {
+        Articulo articulo = obtenerEntidadArticulo(articuloId);
+        if (!Boolean.TRUE.equals(articulo.getActivo())) {
+            throw new ReglaNegocioInventarioExcepcion(
+                    "El artículo " + articuloId + " ya estaba dado de baja");
+        }
+        articulo.setActivo(false);
+        articulo.setMotivoBaja(solicitud.getMotivo().trim());
+        articulo.setFechaBaja(LocalDateTime.now(ZONA_HORARIA_MEXICO));
+        Articulo guardado = articuloRepositorio.save(articulo);
+        log.info("Artículo {} dado de baja. Motivo: {}", articuloId, guardado.getMotivoBaja());
+        return ArticuloRespuestaDto.crearDesdeEntidad(guardado);
     }
 }

@@ -1,5 +1,7 @@
 package mx.unam.fca.scvi.inventario.api;
 
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloBajaSolicitudDto;
+import org.springframework.web.bind.annotation.PatchMapping;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.unam.fca.scvi.inventario.aplicacion.ArticuloServicio;
@@ -140,5 +142,24 @@ public class ArticuloControlador {
     @GetMapping("/{articuloId}/historial-precio-costo")
     public List<HistorialPrecioCostoRespuestaDto> listarHistorialPrecioCosto(@PathVariable Long articuloId) {
         return articuloServicio.listarHistorialPrecioCosto(articuloId);
+    }
+
+    /**
+     * Da de baja lógica un artículo (INV-05). Responde 404 si no existe y
+     * 400 si ya estaba dado de baja o falta el motivo.
+     *
+     * @param articuloId identificador del artículo.
+     * @param solicitud  motivo de la baja.
+     * @return artículo actualizado con activo = false.
+     * @author Islas López Isis Jezabel Equipo 1
+     *
+     * Fecha creación: 10-12-2026
+     * Fecha modificación: 10-12-2026
+     */
+    @PatchMapping("/{articuloId}/baja")
+    public ArticuloRespuestaDto darDeBajaArticulo(
+            @PathVariable Long articuloId,
+            @Valid @RequestBody ArticuloBajaSolicitudDto solicitud) {
+        return articuloServicio.darDeBajaArticulo(articuloId, solicitud);
     }
 }
