@@ -9,6 +9,7 @@ import mx.unam.fca.scvi.inventario.aplicacion.excepcion.BodegaNoEncontradaExcepc
 import mx.unam.fca.scvi.inventario.dominio.AjusteInventario;
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
 import mx.unam.fca.scvi.inventario.dominio.Bodega;
+import mx.unam.fca.scvi.inventario.dominio.ExistenciaBajoMinimoEvento;
 import mx.unam.fca.scvi.inventario.dominio.TipoAjuste;
 import mx.unam.fca.scvi.inventario.dominio.TipoArticulo;
 import mx.unam.fca.scvi.inventario.infraestructura.IAjusteInventarioRepositorio;
@@ -20,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -65,6 +67,9 @@ class AjusteInventarioServicioTest {
 
     @Mock
     private ArticuloServicio articuloServicio;
+
+    @Mock
+    private ApplicationEventPublisher publicadorEventos;
 
     @InjectMocks
     private AjusteInventarioServicio ajusteServicio;
@@ -153,6 +158,7 @@ class AjusteInventarioServicioTest {
         assertEquals(0, resultado.getExistenciasPosteriores());
         assertTrue(resultado.isBajoStock());
         verify(ajusteRepositorio).save(any(AjusteInventario.class));
+        verify(publicadorEventos).publishEvent(any(ExistenciaBajoMinimoEvento.class));
     }
 
     @Test

@@ -1,11 +1,13 @@
 package mx.unam.fca.scvi.inventario.infraestructura;
 
 import mx.unam.fca.scvi.inventario.dominio.Articulo;
+import mx.unam.fca.scvi.inventario.dominio.TipoAjuste;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -136,4 +138,63 @@ public interface IArticuloRepositorio extends JpaRepository<Articulo, Long> {
      * Fecha modificación: 26-11-2026
      */
     List<Articulo> findByActivoTrue();
+
+    /**
+     * Obtiene los artículos activos ordenados por existencias de mayor a menor
+     * para el reporte de existencias del inventario (INV-13). El nombre está
+     * en inglés por ser consulta derivada de Spring Data (regla 4.7.1).
+     *
+     * @return lista de artículos activos ordenados descendentemente por existencias.
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González Saucedo Oscar Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     * Fecha creación: 23-11-2026
+     * Fecha modificación: 26-11-2026
+     */
+    List<Articulo> findByActivoTrueOrderByExistenciasDesc();
+
+    /**
+     * Lista los artículos activos cuyo nivel de existencias es menor o igual a
+     * sus existencias mínimas, ordenados de menor a mayor para el reporte de
+     * bajo stock (INV-13).
+     *
+     * @return lista de artículos activos con bajo stock ordenados de manera
+     *         ascendente por existencias.
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González Saucedo Oscar Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     * Fecha creación: 23-11-2026
+     * Fecha modificación: 26-11-2026
+     */
+    @Query("SELECT a FROM Articulo a WHERE a.activo = true AND a.existencias <= a.existenciasMinimas ORDER BY a.existencias ASC")
+    List<Articulo> listarArticulosBajoStock();
+
+    /**
+     * Calcula el costo total del inventario activo sumando el valor de cada
+     * artículo (costo por existencias) y devolviendo cero si no hay registros
+     * (INV-13).
+     *
+     * @return valor monetario total acumulado del inventario activo.
+     * @author Islas López Isis Jezabel Equipo 1
+     * @author González Saucedo Oscar Equipo 1
+     * @author González de Santiago Zurisadai Equipo 1
+     * Fecha creación: 23-11-2026
+     * Fecha modificación: 26-11-2026
+     */
+    @Query("SELECT COALESCE(SUM(a.costo * a.existencias), 0.0) FROM Articulo a WHERE a.activo = true")
+    Double calcularCostoTotalInventario();
+
+    /**
+     * Artículos activos sin ningún ajuste de salida (DECREMENTO) desde la
+     * fecha indicada. Lo usa el reporte de baja salida (INV-13).
+     *
+     * @param desde primera fecha que cuenta como salida reciente.
+     * @param tipo  tipo de ajuste que representa una salida.
+     * @return artículos sin salidas en el periodo.
+     * @author González de Santiago Zurisadai Equipo 1
+     */
+    @Query("SELECT a FROM Articulo a WHERE a.activo = true AND NOT EXISTS ("
+            + "SELECT j.ajusteId FROM AjusteInventario j WHERE j.articulo = a "
+            + "AND j.tipo = :tipo AND j.fechaAjuste >= :desde) ORDER BY a.nombre")
+    List<Articulo> listarArticulosSinSalidaDesde(@Param("desde") LocalDate desde, @Param("tipo") TipoAjuste tipo);
 }
