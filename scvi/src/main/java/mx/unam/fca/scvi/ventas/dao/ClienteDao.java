@@ -16,10 +16,11 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 08-12-2026
  */
 @Repository
 public class ClienteDao {
@@ -82,5 +83,28 @@ public class ClienteDao {
         return em.createQuery("SELECT c FROM Cliente c WHERE c.zonaId = :zona ORDER BY c.nombre", Cliente.class)
                 .setParameter("zona", zonaId)
                 .getResultList();
+    }
+
+    /**
+     * Guarda el vendedor asignado a un cliente en la tabla Cliente (V-04).
+     *
+     * @param clienteId  identificador del cliente.
+     * @param vendedorId identificador del vendedor; nulo para quitar la asignación.
+     * @return true si el cliente existe; false en caso contrario.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public boolean actualizarVendedor(long clienteId, Long vendedorId) {
+        Cliente actual = em.find(Cliente.class, clienteId);
+        if (actual == null) {
+            return false;
+        }
+        actual.setVendedorId(vendedorId);
+        em.flush();
+        return true;
     }
 }
