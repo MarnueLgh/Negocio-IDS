@@ -115,6 +115,8 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `14_crear_anaquel.sql`: tabla `Anaquel` (INV-03).
   * `15_crear_traspaso.sql`: tablas `ExistenciaUbicacion` y `Traspaso`, con carga inicial desde `Recepcion` (INV-09).
   * `16_crear_conteo_fisico.sql`: tabla `ConteoFisico` (INV-10).
+  * `17_crear_compras_proveedores_ordenes.sql`: tablas `Proveedor`, `OrdenCompra`, `DetalleOrdenCompra` y `RecepcionOrden` (Compras).
+  * `18_crear_compras_compras_pagos.sql`: tablas `Compra`, `DetalleCompra`, `DevolucionCompra`, `DetalleDevolucionCompra`, `CuentaPorPagar`, `PagoProveedor` y `DetallePagoProveedor` (Compras).
 * **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit) (Google Docs).
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.

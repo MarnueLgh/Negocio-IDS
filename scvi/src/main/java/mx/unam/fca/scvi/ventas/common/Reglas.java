@@ -15,7 +15,9 @@ import java.util.Optional;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 public final class Reglas {
 
