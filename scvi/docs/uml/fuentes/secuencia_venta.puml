@@ -1,0 +1,80 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam ArrowColor #4A5568
+skinparam SequenceLifeLineBorderColor #A0AEC0
+skinparam SequenceGroupBorderColor #7B4FD6
+skinparam SequenceGroupHeaderFontColor #4A2C8F
+skinparam SequenceGroupBackgroundColor #F5EEFF
+skinparam ParticipantBorderColor #4A5568
+skinparam ActorBorderColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam participant {
+  BackgroundColor<<controller>> #FCE1EC
+  BorderColor<<controller>> #C2185B
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<Inventario>> #EDF2F7
+  BorderColor<<Inventario>> #718096
+}
+hide stereotype
+hide footbox
+skinparam ActorBackgroundColor #FCE1EC
+skinparam ActorBorderColor #C2185B
+title Venta directa: si Inventario rechaza el descuento, la venta completa se deshace
+autonumber "<b>0."
+actor "Cajero\n(cliente HTTP)" as U
+participant ":VentaDirectaController" as Ct <<controller>>
+participant ":VentaDirectaService" as Sv <<service>>
+participant ":VentaDao" as Dao <<repository>>
+participant ":InventarioLocalGateway" as Gw <<repository>>
+participant ":ArticuloServicio" as As <<Inventario>>
+participant ":InventarioAPI" as Api <<Inventario>>
+
+U -> Ct : POST /api/ventas-directas
+activate Ct
+Ct -> Sv : registrar(solicitud)
+activate Sv
+group @Transactional · una sola transacción
+  loop por cada artículo pedido
+    Sv -> Gw : buscarPorCodigo(codigo)
+    activate Gw
+    Gw -> As : listarArticulos()
+    As --> Gw : List<ArticuloRespuestaDto>
+    Gw --> Sv : Optional<ArticuloRef>
+    deactivate Gw
+  end
+  Sv -> Dao : insertarVenta(venta)
+  loop por cada detalle
+    Sv -> Dao : insertarDetalle(detalle)
+    Sv -> Gw : descontar(articuloId, cantidad)
+    activate Gw
+    Gw -> Api : descontarExistencias(articuloId, cantidad)
+    activate Api
+    alt existencias suficientes
+      Api --> Gw : existencias restantes
+    else no alcanzan
+      Api --> Gw : ExistenciasInsuficientesExcepcion
+      Gw --> Sv : ReglaNegocioException
+      note over Sv : se deshace la transacción\ny se responde HTTP 422
+    end
+    deactivate Api
+    deactivate Gw
+  end
+  Sv -> Sv : registrar pago, ticket y comisión
+  opt solicitaFactura
+    Sv -> Sv : publishEvent(VentaDirectaRegistrada)
+  end
+end
+Sv --> Ct : ResultadoVenta
+deactivate Sv
+Ct --> U : venta con su ticket
+deactivate Ct
+@enduml
