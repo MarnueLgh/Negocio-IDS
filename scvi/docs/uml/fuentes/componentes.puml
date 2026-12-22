@@ -1,0 +1,60 @@
+@startuml
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ComponentStereotypeFontColor #4A5568
+skinparam InterfaceBackgroundColor #FFF6CC
+skinparam InterfaceBorderColor #B8860B
+skinparam DatabaseBackgroundColor #EDF2F7
+skinparam DatabaseBorderColor #718096
+skinparam component {
+  BackgroundColor<<Equipo 2>> #DCEBFF
+  BorderColor<<Equipo 2>> #2F6FDB
+  BackgroundColor<<Equipo 1>> #FFE9D6
+  BorderColor<<Equipo 1>> #E07A1F
+  BackgroundColor<<otro equipo>> #EDF2F7
+  BorderColor<<otro equipo>> #718096
+}
+skinparam PackageBorderColor #A0AEC0
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam PackageBackgroundColor #FAFBFC
+title Componentes del SCVI: Ventas y Compras usan Inventario solo por InventarioAPI
+
+package "SCVI · Spring Boot 4.1 · un solo despliegue" {
+  interface "API REST\nde Ventas" as RV
+  interface "API REST\nde Compras" as RC
+  component "Ventas" as V <<Equipo 2>>
+  component "Compras" as C <<Equipo 2>>
+  interface "ventas.common" as VC
+  interface "InventarioAPI" as IA
+  component "Inventario" as I <<Equipo 1>>
+  component "Seguridad" as S <<otro equipo>>
+  RV -down- V
+  RC -down- C
+  V -right- VC
+  C .left.> VC : <<use>>
+  V .down.> IA : <<use>>
+  C .down.> IA : <<use>>
+  IA -down- I
+  S .left.> I : filtra token en\n/api/inventario/
+}
+database "MySQL 8 · una base compartida" as DB
+V -[norank]-> DB
+C -[norank]-> DB
+I -down-> DB : JPA
+
+legend right
+<back:#DCEBFF> Equipo 2 </back> <back:#FFE9D6> Equipo 1 </back> <back:#EDF2F7> otro equipo </back>
+Círculo = interfaz provista · flecha punteada «use» = interfaz requerida
+Las tres flechas a MySQL son acceso con JPA
+endlegend
+@enduml

@@ -19,10 +19,13 @@ import org.springframework.stereotype.Repository;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @Repository
 public class CorteCajaDao {
@@ -69,6 +72,7 @@ public class CorteCajaDao {
         }
         actual.setHoraCorte(c.getHoraCorte());
         actual.setTotalVentas(c.getTotalVentas());
+        actual.setImporteVentas(c.getImporteVentas());
         actual.setImporteEsperado(c.getImporteEsperado());
         actual.setImporteFisico(c.getImporteFisico());
         actual.setDiferencia(c.getDiferencia());

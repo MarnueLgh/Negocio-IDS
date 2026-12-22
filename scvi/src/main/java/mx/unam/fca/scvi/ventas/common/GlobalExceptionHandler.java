@@ -24,7 +24,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @RestControllerAdvice(basePackages = "mx.unam.fca.scvi.ventas")
 public class GlobalExceptionHandler {
