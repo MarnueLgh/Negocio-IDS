@@ -75,6 +75,31 @@ public class ReporteFacturacionDao {
                 + "GROUP BY e.empleadoId, e.nombre ORDER BY `total` DESC", desde, hasta);
     }
 
+    /**
+     * Lista las facturas emitidas por un vendedor en el periodo (V-14, tabla Factura); omite las canceladas.
+     *
+     * @param vendedorId identificador del vendedor.
+     * @param desde      primer día del periodo, incluido.
+     * @param hasta      último día del periodo, incluido.
+     * @return facturas ordenadas por fecha; lista vacía si no hay ninguna.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public List<Factura> listarFacturasDeVendedor(long vendedorId, LocalDate desde, LocalDate hasta) {
+        return em.createQuery("SELECT f FROM Factura f WHERE f.vendedorId = :vendedor AND f.estado = :estado "
+                        + "AND f.fechaFactura BETWEEN :desde AND :hasta ORDER BY f.fechaFactura, f.facturaId",
+                        Factura.class)
+                .setParameter("vendedor", vendedorId)
+                .setParameter("estado", EstadoFactura.EMITIDA)
+                .setParameter("desde", desde)
+                .setParameter("hasta", hasta)
+                .getResultList();
+    }
+
     /** 15 y 16. Facturación por producto; opcionalmente ordenada por unidades vendidas (mayor a menor). */
     public List<Map<String, Object>> porProducto(LocalDate desde, LocalDate hasta, boolean ordenarPorUnidades) {
         String orden = ordenarPorUnidades ? "`unidades` DESC, `importe` DESC" : "`importe` DESC";
