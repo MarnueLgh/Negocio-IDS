@@ -10,6 +10,7 @@ import mx.unam.fca.scvi.ventas.dao.ClienteDao;
 import mx.unam.fca.scvi.ventas.dao.PedidoDao;
 import mx.unam.fca.scvi.ventas.dao.ReporteFacturacionDao;
 import mx.unam.fca.scvi.ventas.dao.VendedorDao;
+import mx.unam.fca.scvi.ventas.dao.ZonaDao;
 import mx.unam.fca.scvi.ventas.integracion.InventarioGateway;
 import mx.unam.fca.scvi.ventas.model.Cliente;
 import mx.unam.fca.scvi.ventas.model.Factura;
@@ -63,12 +64,14 @@ public class ReporteFacturacionService {
     private final ClienteDao clienteDao;
     private final VendedorDao vendedorDao;
     private final InventarioGateway inventario;
+    private final ZonaDao zonaDao;
 
     public ReporteFacturacionService(PedidoDao pedidoDao, ReporteFacturacionDao reporteDao, ClienteDao clienteDao,
-                                     VendedorDao vendedorDao, InventarioGateway inventario) {
+                                     VendedorDao vendedorDao, InventarioGateway inventario, ZonaDao zonaDao) {
         this.clienteDao = clienteDao;
         this.vendedorDao = vendedorDao;
         this.inventario = inventario;
+        this.zonaDao = zonaDao;
         this.pedidoDao = pedidoDao;
         this.reporteDao = reporteDao;
     }
@@ -180,5 +183,34 @@ public class ReporteFacturacionService {
     public List<Map<String, Object>> facturacionPorZona(LocalDate desde, LocalDate hasta) {
         Reglas.periodo(desde, hasta);
         return Reglas.conDatos(reporteDao.porZona(desde, hasta));
+    }
+
+    /**
+     * Consulta el total facturado en una zona durante un periodo con el detalle de sus facturas (V-17).
+     * La zona es la que el cliente tiene actualmente. Admite zonas inactivas y omite las facturas canceladas.
+     *
+     * @param zonaId identificador de la zona.
+     * @param desde  primer día del periodo, incluido.
+     * @param hasta  último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen.
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si la zona no existe o no tiene
+     * facturación en el periodo.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public ResumenFacturacionZona consultarFacturacionDeZona(long zonaId, LocalDate desde, LocalDate hasta) {
+        Reglas.periodo(desde, hasta);
+        String zona = Reglas.encontrado(zonaDao.buscarPorId(zonaId), Reglas.ID_INEXISTENTE).getNombre();
+        ResumenFacturacionZona resumen = ResumenFacturacionZona.crear(zonaId, zona, desde, hasta,
+                reporteDao.listarFacturasDeZona(zonaId, desde, hasta));
+        if (resumen.facturas().isEmpty()) {
+            throw new NoEncontradoException("La zona " + zona + " no tiene facturación en el periodo");
+        }
+        return resumen;
     }
 }
