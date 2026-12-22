@@ -1,15 +1,28 @@
 package mx.unam.fca.scvi.ventas.integracion;
 
+import java.math.BigDecimal;
 import java.util.Optional;
+import mx.unam.fca.scvi.inventario.aplicacion.ArticuloServicio;
+import mx.unam.fca.scvi.inventario.aplicacion.InventarioAPI;
+import mx.unam.fca.scvi.inventario.aplicacion.dto.ArticuloRespuestaDto;
+import mx.unam.fca.scvi.inventario.aplicacion.excepcion.RecursoNoEncontradoExcepcion;
+import mx.unam.fca.scvi.inventario.aplicacion.excepcion.ReglaNegocioInventarioExcepcion;
+import mx.unam.fca.scvi.ventas.common.NoEncontradoException;
+import mx.unam.fca.scvi.ventas.common.ReglaNegocioException;
 import mx.unam.fca.scvi.ventas.common.Reglas;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * Implementación de InventarioGateway sobre la tabla Articulo del subsistema de Inventario
- * (script scvi/sql/01_crear_articulo.sql). Para Ventas el código del artículo es su codigoBarras.
- * Las existencias se descuentan con una sola sentencia condicionada para que nunca queden en negativo.
+ * Implementación de InventarioGateway sobre lo que Inventario ofrece a los demás subsistemas. Las existencias
+ * se descuentan con InventarioAPI dentro de la transacción de la venta: si Inventario rechaza el descuento,
+ * la venta no se guarda, y si el artículo queda en su mínimo Inventario publica su alerta de bajo stock.
+ * Los artículos se leen con ArticuloServicio; para Ventas el código del artículo es su codigoBarras.
+ * Las excepciones de Inventario se traducen a las de Ventas para responder con el mismo formato de error.
+ *
+ * Reponer existencias al cancelar una venta sigue con una sentencia directa sobre Articulo porque
+ * InventarioAPI todavía no ofrece una operación de entrada: el ajuste de Inventario pide una bodega
+ * que la venta no conoce. Cuando Inventario la agregue, solo cambia el método reponer.
  *
  * Subsistema: Ventas.
  *
@@ -19,44 +32,52 @@ import org.springframework.stereotype.Repository;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 17-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @Repository
 public class InventarioLocalGateway implements InventarioGateway {
 
-    private static final String COLUMNAS = "SELECT articuloId, codigoBarras, nombre, precio, existencias FROM Articulo ";
-
-    private static final RowMapper<ArticuloRef> MAPPER = (rs, n) -> new ArticuloRef(
-            rs.getLong("articuloId"),
-            rs.getString("codigoBarras"),
-            rs.getString("nombre"),
-            rs.getBigDecimal("precio"),
-            rs.getInt("existencias"));
-
+    private final ArticuloServicio articuloServicio;
+    private final InventarioAPI inventarioApi;
     private final JdbcTemplate jdbc;
 
-    public InventarioLocalGateway(JdbcTemplate jdbc) {
+    public InventarioLocalGateway(ArticuloServicio articuloServicio, InventarioAPI inventarioApi,
+                                  JdbcTemplate jdbc) {
+        this.articuloServicio = articuloServicio;
+        this.inventarioApi = inventarioApi;
         this.jdbc = jdbc;
     }
 
     /** Solo se venden artículos activos del catálogo. */
     @Override
     public Optional<ArticuloRef> buscarPorCodigo(String codigo) {
-        return jdbc.query(COLUMNAS + "WHERE codigoBarras = ? AND activo = TRUE", MAPPER, codigo).stream().findFirst();
+        return articuloServicio.listarArticulos().stream()
+                .filter(a -> Boolean.TRUE.equals(a.getActivo()) && a.getCodigoBarras().equals(codigo))
+                .findFirst()
+                .map(this::convertir);
     }
 
     @Override
     public Optional<ArticuloRef> buscarPorId(long articuloId) {
-        return jdbc.query(COLUMNAS + "WHERE articuloId = ?", MAPPER, articuloId).stream().findFirst();
+        try {
+            return Optional.of(convertir(articuloServicio.obtenerArticulo(articuloId)));
+        } catch (RecursoNoEncontradoExcepcion e) {
+            return Optional.empty();
+        }
     }
 
     @Override
     public void descontar(long articuloId, int cantidad) {
         Reglas.exigir(cantidad > 0, "La cantidad a descontar debe ser mayor a cero");
-        int filas = jdbc.update("UPDATE Articulo SET existencias = existencias - ? "
-                + "WHERE articuloId = ? AND existencias >= ?", cantidad, articuloId, cantidad);
-        Reglas.exigir(filas == 1, "Existencias insuficientes para el artículo " + articuloId
-                + " (el inventario no puede quedar en negativo)");
+        try {
+            inventarioApi.descontarExistencias(articuloId, cantidad);
+        } catch (RecursoNoEncontradoExcepcion e) {
+            throw new NoEncontradoException(e.getMessage());
+        } catch (ReglaNegocioInventarioExcepcion e) {
+            throw new ReglaNegocioException(e.getMessage());
+        }
     }
 
     @Override
@@ -64,5 +85,11 @@ public class InventarioLocalGateway implements InventarioGateway {
         Reglas.exigir(cantidad > 0, "La cantidad a reponer debe ser mayor a cero");
         jdbc.update("UPDATE Articulo SET existencias = existencias + ? WHERE articuloId = ?",
                 cantidad, articuloId);
+    }
+
+    private ArticuloRef convertir(ArticuloRespuestaDto a) {
+        return new ArticuloRef(a.getArticuloId(), a.getCodigoBarras(), a.getNombre(),
+                a.getPrecio() == null ? BigDecimal.ZERO : BigDecimal.valueOf(a.getPrecio()),
+                a.getExistencias());
     }
 }
