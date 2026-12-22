@@ -106,9 +106,21 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `04_crear_ventas_zonas_empleados_clientes.sql`: tablas `Zona`, `Empleado`, `Cliente` y `Comision` (Ventas).
   * `05_crear_ventas_directas_caja.sql`: tablas `CorteCaja`, `Venta`, `VentaDetalle`, `Pago` y `Ticket` (Ventas).
   * `06_crear_ventas_pedidos_facturacion.sql`: tablas `Pedido`, `DetallePedido`, `Factura`, `FacturaDetalle`, `CuentaPorCobrar` y `PagoCuentaPorCobrar` (Ventas).
+  * `07_crear_ajuste_inventario.sql`: tabla `AjusteInventario` (INV-11).
+  * `08_crear_seguridad.sql`: tablas `Perfil` y `Usuario` (Seguridad).
+  * `10_crear_almacen.sql`: tabla `Almacen` (INV-02).
+  * `11_modificar_bodega_descripcion.sql`: columna `descripcion` en `Bodega` (INV-01).
+  * `12_completar_precio_costo.sql`: columna `costoUnitario` en `Recepcion` y tabla `HistorialPrecioCosto` (INV-06 e INV-08).
+  * `13_baja_articulo.sql`: columnas `motivoBaja` y `fechaBaja` en `Articulo` (INV-05).
+  * `14_crear_anaquel.sql`: tabla `Anaquel` (INV-03).
+  * `15_crear_traspaso.sql`: tablas `ExistenciaUbicacion` y `Traspaso`, con carga inicial desde `Recepcion` (INV-09).
+  * `16_crear_conteo_fisico.sql`: tabla `ConteoFisico` (INV-10).
+  * `17_crear_compras_proveedores_ordenes.sql`: tablas `Proveedor`, `OrdenCompra`, `DetalleOrdenCompra` y `RecepcionOrden` (Compras).
+  * `18_crear_compras_compras_pagos.sql`: tablas `Compra`, `DetalleCompra`, `DevolucionCompra`, `DetalleDevolucionCompra`, `CuentaPorPagar`, `PagoProveedor` y `DetallePagoProveedor` (Compras).
+* **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit) (Google Docs).
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
-  * `Bodega`: bodegas donde se recibe la mercancía (estructura mínima: `bodegaId`, `nombre`).
+  * `Bodega`: bodegas donde se recibe la mercancía (`bodegaId`, `nombre`, `descripcion`).
   * `Recepcion`: llegadas de mercancía a una bodega.
 * **Relaciones:** `Recepcion` → `Articulo` (`fkRecepcionArticulo`) y `Recepcion` → `Bodega` (`fkRecepcionBodega`), ambas muchos a uno.
 
@@ -164,6 +176,48 @@ Ejemplo de cuerpo para `POST`:
   "fechaCaducidad": "2026-12-31"
 }
 ```
+### Modificar cliente (V-22)
+
+* El cliente se busca por nombre o RFC, completo o parcial, sin distinguir mayúsculas de minúsculas.
+* Solo se editan `telefono`, `contacto` y `limiteCredito`. Un campo omitido conserva su valor; un `contacto` en blanco se elimina.
+* El teléfono no puede quedar vacío y el límite de crédito no puede ser negativo ni tener más de 2 decimales.
+* Las ventas, pedidos, facturas y cuentas por cobrar ya registradas no cambian. El nuevo límite se aplica a los pedidos posteriores, aunque sea menor que el saldo pendiente.
+* No requiere cambios en la base de datos.
+
+API (`/api/clientes`):
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/clientes/buscar?criterio={texto}` | 200 con los clientes que coinciden; 400 si falta el parámetro; 404 si no hay coincidencias; 422 si está vacío |
+| `PATCH` | `/api/clientes/{id}` | 200 con el cliente actualizado; 400 si el JSON es inválido; 404 si no existe; 422 si los datos no cumplen las reglas |
+
+Ejemplo de cuerpo para `PATCH`:
+
+```json
+{
+  "telefono": "5512345678",
+  "contacto": "Ana López",
+  "limiteCredito": 25000.00
+}
+```
+### Resto de la API de Inventario
+
+| Método | Ruta | HU | Respuesta |
+|---|---|---|---|
+| `POST`, `GET` | `/api/inventario/bodegas` | INV-01 | 409 si el nombre ya existe |
+| `POST`, `GET` | `/api/inventario/almacenes` | INV-02 | 409 si el nombre ya existe |
+| `POST`, `GET` | `/api/inventario/anaqueles` (`?bodegaId=` o `?almacenId=`) | INV-03 | 400 sin ubicación o con ambas; 404 si la ubicación no existe; 409 si el pasillo y estante ya existen ahí |
+| `PATCH` | `/api/inventario/articulos/{id}/baja` | INV-05 | 400 si ya estaba dado de baja o falta el motivo |
+| `PUT` | `/api/inventario/articulos/{id}/precio-costo` | INV-06 | 400 sin motivo |
+| `GET` | `/api/inventario/articulos/{id}/historial-precio-costo` | INV-06, INV-08 | 404 si el artículo no existe |
+| `POST`, `GET` | `/api/inventario/traspasos` | INV-09 | 400 si no hay existencias suficientes en el origen |
+| `GET` | `/api/inventario/traspasos/existencias/{articuloId}` | INV-09 | Existencias por bodega y almacén |
+| `POST`, `GET` | `/api/inventario/conteos` | INV-10 | Regresa stock físico, stock del sistema y diferencia |
+| `POST`, `GET` | `/api/inventario/ajustes` | INV-11 | 400 si el decremento deja existencias negativas |
+| `GET` | `/api/inventario/articulos/consulta?marca=&nombre=&proveedor=&articuloId=&diasCaducidad=` | INV-12 | Lista vacía si no hay coincidencias |
+| `GET` | `/api/inventario/reportes/...` | INV-13 | Cinco reportes; `bajoStock` marca la alerta de INV-14 |
+
+Ventas y Compras no llaman a estas rutas para mover existencias: usan la interfaz `InventarioAPI` (INV-15), que descuenta en la misma transacción de la venta.
 
 Los cambios en la estructura de la base de datos deberán coordinarse entre los equipos involucrados.
 
@@ -209,6 +263,15 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 ## 12. Documentación
 
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
+
+Documentación del subsistema de Inventario (Google Docs del Equipo 1):
+
+* [Historias de usuario](https://docs.google.com/document/d/16C_n-RiCvVJERxsyQib9Jtfk3z6NY4zN7XilqcS9H5c/edit)
+* [Definition of Done](https://docs.google.com/document/d/1e7tnpr92SZc21N6QFwxli-YG1cy7R7MGNL7C7_rLJwo/edit)
+* [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit)
+* [Reporte técnico](https://docs.google.com/document/d/1XaUfsUeDLsjcBRYPZcSATH8sKQ4pShC0kPbkbOUzmv8/edit)
+* [Manual técnico](https://docs.google.com/document/d/1JEEeX9XjFcS3jwoCPgI1j5mH_d3is8mp-1ddnZd-itw/edit)
+* [Manual de usuario](https://docs.google.com/document/d/165l2uZRAY09HDLYKr9aheot9EiQ67L845JrAHFxl6wQ/edit)
 
 ## 13. Problemas conocidos
 
