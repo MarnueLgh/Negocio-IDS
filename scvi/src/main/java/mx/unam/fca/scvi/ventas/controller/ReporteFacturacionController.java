@@ -79,6 +79,31 @@ public class ReporteFacturacionController {
         return reporteService.facturacionPorCliente(desde, hasta);
     }
 
+    /**
+     * Consulta el total facturado a un cliente en un periodo y sus facturas (V-13).
+     *
+     * @param id    identificador del cliente.
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el cliente no existe o no tiene
+     * facturación en el periodo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/facturacion/clientes/{id}")
+    public ReporteFacturacionService.FacturacionCliente facturacionDeCliente(
+            @PathVariable("id") long id,
+            @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return reporteService.consultarFacturacionDeCliente(id, desde, hasta);
+    }
+
     @GetMapping("/facturacion/vendedores")
     public List<Map<String, Object>> porVendedor(
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,

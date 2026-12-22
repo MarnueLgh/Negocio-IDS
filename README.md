@@ -267,6 +267,18 @@ Los cambios en la estructura de la base de datos deberán coordinarse entre los 
 }
 ```
 
+
+### Facturación por cliente en un periodo (V-13)
+
+* Devuelve `clienteId`, `cliente` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+* Incluye las facturas emitidas de pedidos y ventas directas entre ambas fechas, incluidas; omite las canceladas.
+* `GET /api/reportes/facturacion/clientes`, sin identificador, sigue mostrando el resumen de todos los clientes.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/reportes/facturacion/clientes/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}` | 200 con el total y las facturas; 400 si falta una fecha o su formato es inválido; 404 si el cliente no existe o no tiene facturación en el periodo; 422 si `hasta` es anterior a `desde` |
+
 ## 10. Pruebas
 
 Las funcionalidades deberán probarse antes de integrar cambios al proyecto compartido.
@@ -295,6 +307,7 @@ Documentación del subsistema de Inventario (Google Docs del Equipo 1):
 * [Reporte técnico](https://docs.google.com/document/d/1XaUfsUeDLsjcBRYPZcSATH8sKQ4pShC0kPbkbOUzmv8/edit)
 * [Manual técnico](https://docs.google.com/document/d/1JEEeX9XjFcS3jwoCPgI1j5mH_d3is8mp-1ddnZd-itw/edit)
 * [Manual de usuario](https://docs.google.com/document/d/165l2uZRAY09HDLYKr9aheot9EiQ67L845JrAHFxl6wQ/edit)
+
 
 ## 13. Problemas conocidos
 
