@@ -303,6 +303,20 @@ GitHub Actions ejecuta `./mvnw clean verify` en cada pull request hacia `main`; 
 | `GET` | `/api/reportes/zonas/vendedores?zonaId={id}` | 200 con los vendedores activos de la zona; 404 si la zona no existe o no tiene vendedores asignados |
 | `GET` | `/api/reportes/zonas/vendedores` | 200 con los vendedores de todas las zonas; un vendedor aparece una vez por cada zona que atiende |
 
+### Vendedor asignado a un cliente (V-04)
+
+* Cada cliente puede tener un solo vendedor asignado, activo y que atienda la zona del cliente. Los clientes ya registrados empiezan sin vendedor.
+* La respuesta contiene `clienteId`, `cliente` (nombre), `vendedorId`, `vendedor` (nombre) y `telefono` (del vendedor).
+* Si el vendedor se da de baja o deja de atender la zona del cliente, la consulta responde 404 y pide asignar otro.
+* La asignación es informativa: los pedidos los puede levantar cualquier vendedor de la zona del cliente.
+* `GET /api/reportes/clientes/{id}/vendedores` sigue mostrando a todos los vendedores de la zona del cliente, útil para elegir a quién asignar.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/clientes/{id}/vendedor` | 200 con el vendedor asignado; 404 si el cliente no existe, no tiene vendedor asignado o la asignación ya no es válida |
+| `PUT` | `/api/clientes/{id}/vendedor` con `{"vendedorId": 1}` | 200 con el vendedor asignado; 404 si el cliente o el vendedor no existen; 422 si alguno está dado de baja, falta `vendedorId` o el vendedor no atiende la zona |
+| `DELETE` | `/api/clientes/{id}/vendedor` | 204; 404 si el cliente no existe |
+
 ## 11. Control de versiones y colaboración
 
 El proyecto utiliza Git y GitHub para gestionar el código fuente y coordinar el trabajo de los equipos.

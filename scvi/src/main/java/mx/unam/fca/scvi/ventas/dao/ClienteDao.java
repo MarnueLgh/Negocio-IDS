@@ -108,4 +108,27 @@ public class ClienteDao {
                 .setParameter("zona", zonaId)
                 .getResultList();
     }
+
+    /**
+     * Guarda el vendedor asignado a un cliente en la tabla Cliente (V-04).
+     *
+     * @param clienteId  identificador del cliente.
+     * @param vendedorId identificador del vendedor; nulo para quitar la asignación.
+     * @return true si el cliente existe; false en caso contrario.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public boolean actualizarVendedor(long clienteId, Long vendedorId) {
+        Cliente actual = em.find(Cliente.class, clienteId);
+        if (actual == null) {
+            return false;
+        }
+        actual.setVendedorId(vendedorId);
+        em.flush();
+        return true;
+    }
 }
