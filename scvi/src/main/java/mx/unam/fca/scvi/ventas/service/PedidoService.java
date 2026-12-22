@@ -17,6 +17,8 @@ import mx.unam.fca.scvi.ventas.model.DetallePedido;
 import mx.unam.fca.scvi.ventas.model.Empleado;
 import mx.unam.fca.scvi.ventas.model.EstadoPedido;
 import mx.unam.fca.scvi.ventas.model.Pedido;
+import mx.unam.fca.scvi.ventas.model.ResumenPedido;
+import mx.unam.fca.scvi.ventas.model.SentidoOrden;
 import mx.unam.fca.scvi.ventas.model.TipoEmpleado;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -202,6 +204,24 @@ public class PedidoService {
 
     public Resultado obtener(long pedidoId) {
         return new Resultado(obtenerPedido(pedidoId), pedidoDao.detalles(pedidoId));
+    }
+
+    /**
+     * Lista todos los pedidos históricos, en cualquier estado, ordenados por fecha del pedido (V-37).
+     *
+     * @param sentido sentido del orden cronológico.
+     * @return resumen de cada pedido.
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si no hay pedidos registrados.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @Transactional(readOnly = true)
+    public List<ResumenPedido> listar(SentidoOrden sentido) {
+        return Reglas.conDatos(pedidoDao.listar(sentido));
     }
 
     private Pedido obtenerPedido(long pedidoId) {

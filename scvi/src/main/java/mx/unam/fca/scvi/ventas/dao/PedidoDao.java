@@ -10,6 +10,8 @@ import java.util.Optional;
 import mx.unam.fca.scvi.ventas.model.DetallePedido;
 import mx.unam.fca.scvi.ventas.model.EstadoPedido;
 import mx.unam.fca.scvi.ventas.model.Pedido;
+import mx.unam.fca.scvi.ventas.model.ResumenPedido;
+import mx.unam.fca.scvi.ventas.model.SentidoOrden;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -150,6 +152,29 @@ public class PedidoDao {
         detalle.setCantidadPendiente(cantidadPendiente);
         em.flush();
         return 1;
+    }
+
+    /**
+     * Lista todos los pedidos, sin importar su estado, con el nombre de su cliente (tablas Pedido y Cliente).
+     * Los pedidos de la misma fecha se ordenan por identificador, en el mismo sentido.
+     *
+     * @param sentido sentido del orden por fecha del pedido.
+     * @return resumen de cada pedido; lista vacía si no hay ninguno.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public List<ResumenPedido> listar(SentidoOrden sentido) {
+        String orden = sentido == SentidoOrden.ASCENDENTE
+                ? "p.fechaPedido ASC, p.pedidoId ASC" : "p.fechaPedido DESC, p.pedidoId DESC";
+        return em.createQuery("SELECT new mx.unam.fca.scvi.ventas.model.ResumenPedido(p.pedidoId, c.clienteId, "
+                        + "c.nombre, p.fechaPedido, p.total, p.estado) "
+                        + "FROM Pedido p JOIN Cliente c ON c.clienteId = p.clienteId ORDER BY " + orden,
+                        ResumenPedido.class)
+                .getResultList();
     }
 
     /** Reporte 9: pedidos pendientes en un periodo (por fecha del pedido). */
