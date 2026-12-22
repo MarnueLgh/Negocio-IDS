@@ -6,6 +6,7 @@ import java.util.Map;
 import mx.unam.fca.scvi.ventas.model.CuentaPorCobrar;
 import mx.unam.fca.scvi.ventas.model.Factura;
 import mx.unam.fca.scvi.ventas.model.Pedido;
+import mx.unam.fca.scvi.ventas.model.ResumenFacturacionVendedor;
 import mx.unam.fca.scvi.ventas.service.CuentaPorCobrarService;
 import mx.unam.fca.scvi.ventas.service.FacturacionService;
 import mx.unam.fca.scvi.ventas.service.ReporteFacturacionService;
@@ -29,7 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 08-12-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @RestController
 @RequestMapping("/api/reportes")
@@ -78,11 +81,61 @@ public class ReporteFacturacionController {
         return reporteService.facturacionPorCliente(desde, hasta);
     }
 
+    /**
+     * Consulta el total facturado a un cliente en un periodo y sus facturas (V-13).
+     *
+     * @param id    identificador del cliente.
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el cliente no existe o no tiene
+     * facturación en el periodo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/facturacion/clientes/{id}")
+    public ReporteFacturacionService.FacturacionCliente facturacionDeCliente(
+            @PathVariable("id") long id,
+            @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return reporteService.consultarFacturacionDeCliente(id, desde, hasta);
+    }
+
     @GetMapping("/facturacion/vendedores")
     public List<Map<String, Object>> porVendedor(
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return reporteService.facturacionPorVendedor(desde, hasta);
+    }
+
+    /**
+     * Consulta el total facturado por un vendedor en un periodo y sus facturas (V-14).
+     *
+     * @param id    identificador del vendedor.
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total facturado y facturas que lo componen (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si el vendedor no existe o no tiene
+     * facturación en el periodo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    @GetMapping("/facturacion/vendedores/{id}")
+    public ResumenFacturacionVendedor facturacionDeVendedor(
+            @PathVariable("id") long id,
+            @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return reporteService.consultarFacturacionDeVendedor(id, desde, hasta);
     }
 
     @GetMapping("/facturacion/productos")
@@ -137,8 +190,23 @@ public class ReporteFacturacionController {
         return cuentaService.porCliente(id);
     }
 
+    /**
+     * Consulta las cuentas por cobrar con saldo generadas en un periodo y su total (V-19).
+     *
+     * @param desde primer día del periodo, incluido.
+     * @param hasta último día del periodo, incluido.
+     * @return total pendiente y cuentas del periodo (HTTP 200).
+     * @throws mx.unam.fca.scvi.ventas.common.ReglaNegocioException si el periodo es inválido (HTTP 422).
+     * @throws mx.unam.fca.scvi.ventas.common.NoEncontradoException si no hay cuentas con saldo (HTTP 404).
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
     @GetMapping("/cxc/periodo")
-    public List<CuentaPorCobrar> cxcPorPeriodo(
+    public CuentaPorCobrarService.CuentasPeriodo cxcPorPeriodo(
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return cuentaService.porPeriodo(desde, hasta);

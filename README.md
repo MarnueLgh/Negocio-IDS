@@ -106,13 +106,37 @@ El sistema utiliza MySQL para almacenar la información compartida entre los sub
   * `04_crear_ventas_zonas_empleados_clientes.sql`: tablas `Zona`, `Empleado`, `Cliente` y `Comision` (Ventas).
   * `05_crear_ventas_directas_caja.sql`: tablas `CorteCaja`, `Venta`, `VentaDetalle`, `Pago` y `Ticket` (Ventas).
   * `06_crear_ventas_pedidos_facturacion.sql`: tablas `Pedido`, `DetallePedido`, `Factura`, `FacturaDetalle`, `CuentaPorCobrar` y `PagoCuentaPorCobrar` (Ventas).
+  * `07_modificar_ventas_surtido_parcial_corte.sql`: agrega `VentaDetalle.cantidadPendiente` y `CorteCaja.importeVentas` (V-07). Conserva los datos; se ejecuta una sola vez.
+  * `07_crear_ajuste_inventario.sql`: tabla `AjusteInventario` (INV-11).
+  * `08_crear_seguridad.sql`: tablas `Perfil` y `Usuario` (Seguridad).
+  * `10_crear_almacen.sql`: tabla `Almacen` (INV-02).
+  * `11_modificar_bodega_descripcion.sql`: columna `descripcion` en `Bodega` (INV-01).
+  * `12_completar_precio_costo.sql`: columna `costoUnitario` en `Recepcion` y tabla `HistorialPrecioCosto` (INV-06 e INV-08).
+  * `13_baja_articulo.sql`: columnas `motivoBaja` y `fechaBaja` en `Articulo` (INV-05).
+  * `14_crear_anaquel.sql`: tabla `Anaquel` (INV-03).
+  * `15_crear_traspaso.sql`: tablas `ExistenciaUbicacion` y `Traspaso`, con carga inicial desde `Recepcion` (INV-09).
+  * `16_crear_conteo_fisico.sql`: tabla `ConteoFisico` (INV-10).
+  * `17_crear_compras_proveedores_ordenes.sql`: tablas `Proveedor`, `OrdenCompra`, `DetalleOrdenCompra` y `RecepcionOrden` (Compras).
+  * `18_crear_compras_compras_pagos.sql`: tablas `Compra`, `DetalleCompra`, `DevolucionCompra`, `DetalleDevolucionCompra`, `CuentaPorPagar`, `PagoProveedor` y `DetallePagoProveedor` (Compras).
+* **Detalle de Inventario:** orden de ejecución, autores, tablas y relaciones en [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit) (Google Docs).
+
 * **Tablas principales:**
   * `Articulo`: catálogo de artículos. Su llave `articuloId` es el "ID artículo" que usan las demás historias.
-  * `Bodega`: bodegas donde se recibe la mercancía (estructura mínima: `bodegaId`, `nombre`).
+  * `Bodega`: bodegas donde se recibe la mercancía (`bodegaId`, `nombre`, `descripcion`).
   * `Recepcion`: llegadas de mercancía a una bodega.
 * **Relaciones:** `Recepcion` → `Articulo` (`fkRecepcionArticulo`) y `Recepcion` → `Bodega` (`fkRecepcionBodega`), ambas muchos a uno.
 
 Hibernate usa `PhysicalNamingStrategyStandardImpl`, así que los nombres de tablas y columnas son idénticos a los de las entidades (regla 7). Sin esa configuración, `codigoBarras` se convertiría en `codigo_barras`.
+
+### Listar pedidos generales (V-37)
+
+* Muestra todos los pedidos, en cualquier estado, con `pedidoId`, `clienteId`, `cliente` (nombre), `fechaPedido`, `total` y `estado`.
+* Se ordena por la fecha del pedido; los de la misma fecha, por su identificador.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/pedidos?orden={sentido}` | 200 con los pedidos; 400 si `orden` no es `ASCENDENTE` ni `DESCENDENTE` (valor por defecto); 404 si no hay pedidos |
 
 ### Reglas de negocio de `Articulo` (INV-04)
 
@@ -129,6 +153,17 @@ API (`/api/inventario/articulos`):
 | `POST` | `/api/inventario/articulos` | 201 con el artículo creado; 400 si los datos son inválidos; 409 si el código de barras ya existe |
 | `GET` | `/api/inventario/articulos` | 200 con la lista de artículos |
 | `GET` | `/api/inventario/articulos/{articuloId}` | 200 con el artículo; 404 si no existe |
+
+### Cuentas por cobrar en un periodo (V-19)
+
+* Incluye las cuentas generadas entre `desde` y `hasta` (ambos días incluidos) que aún tienen saldo; excluye las liquidadas y canceladas.
+* `totalPendiente` suma el saldo que falta por cobrar hoy, ya descontados los abonos.
+* La respuesta es un objeto con `desde`, `hasta`, `totalPendiente` y `cuentas`; antes era solo la lista de cuentas.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/reportes/cxc/periodo?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}` | 200 con el total y las cuentas; 400 si falta una fecha o su formato es inválido; 404 si no hay cuentas con saldo; 422 si `hasta` es anterior a `desde` |
 
 ### Reglas de negocio de `Recepcion` (INV-07)
 
@@ -164,8 +199,85 @@ Ejemplo de cuerpo para `POST`:
   "fechaCaducidad": "2026-12-31"
 }
 ```
+### Modificar cliente (V-22)
+
+* El cliente se busca por nombre o RFC, completo o parcial, sin distinguir mayúsculas de minúsculas.
+* Solo se editan `telefono`, `contacto` y `limiteCredito`. Un campo omitido conserva su valor; un `contacto` en blanco se elimina.
+* El teléfono no puede quedar vacío y el límite de crédito no puede ser negativo ni tener más de 2 decimales.
+* Las ventas, pedidos, facturas y cuentas por cobrar ya registradas no cambian. El nuevo límite se aplica a los pedidos posteriores, aunque sea menor que el saldo pendiente.
+* No requiere cambios en la base de datos.
+
+API (`/api/clientes`):
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/clientes/buscar?criterio={texto}` | 200 con los clientes que coinciden; 400 si falta el parámetro; 404 si no hay coincidencias; 422 si está vacío |
+| `PATCH` | `/api/clientes/{id}` | 200 con el cliente actualizado; 400 si el JSON es inválido; 404 si no existe; 422 si los datos no cumplen las reglas |
+
+Ejemplo de cuerpo para `PATCH`:
+
+```json
+{
+  "telefono": "5512345678",
+  "contacto": "Ana López",
+  "limiteCredito": 25000.00
+}
+```
+### Resto de la API de Inventario
+
+| Método | Ruta | HU | Respuesta |
+|---|---|---|---|
+| `POST`, `GET` | `/api/inventario/bodegas` | INV-01 | 409 si el nombre ya existe |
+| `POST`, `GET` | `/api/inventario/almacenes` | INV-02 | 409 si el nombre ya existe |
+| `POST`, `GET` | `/api/inventario/anaqueles` (`?bodegaId=` o `?almacenId=`) | INV-03 | 400 sin ubicación o con ambas; 404 si la ubicación no existe; 409 si el pasillo y estante ya existen ahí |
+| `PATCH` | `/api/inventario/articulos/{id}/baja` | INV-05 | 400 si ya estaba dado de baja o falta el motivo |
+| `PUT` | `/api/inventario/articulos/{id}/precio-costo` | INV-06 | 400 sin motivo |
+| `GET` | `/api/inventario/articulos/{id}/historial-precio-costo` | INV-06, INV-08 | 404 si el artículo no existe |
+| `POST`, `GET` | `/api/inventario/traspasos` | INV-09 | 400 si no hay existencias suficientes en el origen |
+| `GET` | `/api/inventario/traspasos/existencias/{articuloId}` | INV-09 | Existencias por bodega y almacén |
+| `POST`, `GET` | `/api/inventario/conteos` | INV-10 | Regresa stock físico, stock del sistema y diferencia |
+| `POST`, `GET` | `/api/inventario/ajustes` | INV-11 | 400 si el decremento deja existencias negativas |
+| `GET` | `/api/inventario/articulos/consulta?marca=&nombre=&proveedor=&articuloId=&diasCaducidad=` | INV-12 | Lista vacía si no hay coincidencias |
+| `GET` | `/api/inventario/reportes/...` | INV-13 | Cinco reportes; `bajoStock` marca la alerta de INV-14 |
+
+Ventas y Compras no llaman a estas rutas para mover existencias: usan la interfaz `InventarioAPI` (INV-15), que descuenta en la misma transacción de la venta.
 
 Los cambios en la estructura de la base de datos deberán coordinarse entre los equipos involucrados.
+
+### Modificar pedido (V-34)
+
+* Solo se modifican pedidos en estado `PENDIENTE` de clientes activos.
+* Se envía la lista completa de artículos: los que coinciden cambian de cantidad, los nuevos se agregan y los omitidos se quitan. No se admiten artículos repetidos ni un pedido vacío.
+* Los artículos que ya estaban conservan el precio pactado; los nuevos toman el precio vigente.
+* Con entregas parciales, no se puede quitar un artículo ya entregado ni bajar su cantidad de lo entregado. Si no queda nada por surtir, el pedido pasa a `ENTREGADO`.
+* Al agregar o aumentar se validan las existencias, con la misma regla de promesa de entrega que al crear el pedido.
+* Se recalculan subtotal, IVA y total. En pedidos a crédito, el saldo pendiente más el nuevo total no puede exceder el límite del cliente. Si algo falla, el pedido queda como estaba.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `PUT` | `/api/pedidos/{id}/lineas` | 200 con el pedido y sus líneas; 400 si el JSON es inválido; 404 si el pedido o un artículo no existe; 422 si no se cumple una regla |
+
+```json
+{
+  "lineas": [
+    { "codigo": "ART-001", "cantidad": 3, "promesa": false },
+    { "codigo": "ART-003", "cantidad": 10, "promesa": false }
+  ]
+}
+```
+
+
+### Facturación por cliente en un periodo (V-13)
+
+* Devuelve `clienteId`, `cliente` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+* Incluye las facturas emitidas de pedidos y ventas directas entre ambas fechas, incluidas; omite las canceladas.
+* `GET /api/reportes/facturacion/clientes`, sin identificador, sigue mostrando el resumen de todos los clientes.
+* No requiere cambios en la base de datos.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/reportes/facturacion/clientes/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}` | 200 con el total y las facturas; 400 si falta una fecha o su formato es inválido; 404 si el cliente no existe o no tiene facturación en el periodo; 422 si `hasta` es anterior a `desde` |
 
 ## 10. Pruebas
 
@@ -185,6 +297,11 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
 
 ## 12. Documentación
 
+* **Facturación por vendedor en un periodo (V-14):** `GET /api/reportes/facturacion/vendedores/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}`.
+  * Responde 200 con `vendedorId`, `vendedor` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
+  * Incluye las facturas emitidas entre ambas fechas, incluidas; omite las canceladas.
+  * Responde 400 si falta una fecha o su formato es inválido, 404 si el vendedor no existe o no tiene facturación en el periodo, y 422 si `hasta` es anterior a `desde`.
+  * El identificador debe ser de un vendedor, no de un cajero. El resumen general sigue en `GET /api/reportes/facturacion/vendedores`.
 * **[Convenciones de desarrollo](CONVENCIONES.md):** contiene las reglas compartidas de programación, nomenclatura, documentación, base de datos, integración y control de versiones.
 * **Facturación por zona en un periodo (V-17):** `GET /api/reportes/facturacion/zonas/{id}?desde={AAAA-MM-DD}&hasta={AAAA-MM-DD}`.
   * Responde 200 con `zonaId`, `zona` (nombre), `desde`, `hasta`, `totalFacturado` (con IVA) y `facturas`, el detalle que compone ese total.
@@ -192,9 +309,34 @@ Las modificaciones deberán desarrollarse y revisarse conforme a las convencione
   * Responde 400 si falta una fecha o su formato es inválido, 404 si la zona no existe o no tiene facturación en el periodo, y 422 si `hasta` es anterior a `desde`.
   * El resumen de todas las zonas sigue en `GET /api/reportes/facturacion/zonas`.
 
+Documentación del subsistema de Inventario (Google Docs del Equipo 1):
+
+* [Historias de usuario](https://docs.google.com/document/d/16C_n-RiCvVJERxsyQib9Jtfk3z6NY4zN7XilqcS9H5c/edit)
+* [Definition of Done](https://docs.google.com/document/d/1e7tnpr92SZc21N6QFwxli-YG1cy7R7MGNL7C7_rLJwo/edit)
+* [Instalación y base de datos](https://docs.google.com/document/d/12lb8q0leO5vyI4ZvYudHyLStR4SaR7esVHpdVKAXnYs/edit)
+* [Reporte técnico](https://docs.google.com/document/d/1XaUfsUeDLsjcBRYPZcSATH8sKQ4pShC0kPbkbOUzmv8/edit)
+* [Manual técnico](https://docs.google.com/document/d/1JEEeX9XjFcS3jwoCPgI1j5mH_d3is8mp-1ddnZd-itw/edit)
+* [Manual de usuario](https://docs.google.com/document/d/165l2uZRAY09HDLYKr9aheot9EiQ67L845JrAHFxl6wQ/edit)
+
+
 ## 13. Problemas conocidos
 
 [Registrar las limitaciones, errores pendientes o requisitos adicionales identificados durante el desarrollo.]
+
+## 14. Caja de ventas directas (V-07)
+
+* **Requiere** ejecutar `07_modificar_ventas_surtido_parcial_corte.sql`; sin ese script la aplicación no arranca, porque Hibernate valida las columnas.
+* La caja se abre con un fondo inicial (puede ser cero) y con sus ventas en cero. Después de un corte se puede abrir otra vez, así que puede haber varios cortes al día.
+* Si faltan existencias, se surte y cobra lo disponible (`cantidad`) y el resto queda en `cantidadPendiente`, sin cobro. Si no hay existencias de ningún artículo, la venta se rechaza (422).
+* El inventario, la comisión, la factura y la cancelación consideran solo lo surtido. El ticket muestra lo pendiente.
+* El corte registra cajero, fondo inicial, número de ventas (`totalVentas`), importe de ventas (`importeVentas`) y diferencia.
+* El efectivo esperado es el fondo inicial más las ventas en efectivo. Las ventas con tarjeta o transferencia suman en `importeVentas`, pero no en el efectivo esperado.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `POST` | `/api/cortes-caja` | 201 con la caja abierta |
+| `POST` | `/api/ventas-directas` | 201 con la venta, lo surtido y lo pendiente; 404 si un artículo no existe; 422 si no se cumple una regla |
+| `POST` | `/api/cortes-caja/{id}/cerrar` | 200 con el corte; 404 si no existe; 422 si ya se hizo o el efectivo es inválido |
 
 
 El objetivo final será que cualquier integrante pueda tomar el código de Compras, Ventas o Inventario y comprenderlo sin depender de la persona que originalmente lo escribió.
