@@ -19,7 +19,9 @@ import org.springframework.stereotype.Repository;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 23-11-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @Repository
 public class ReporteVendedorDao {

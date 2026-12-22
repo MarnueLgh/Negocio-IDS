@@ -1,0 +1,128 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontStyle bold
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ClassBorderThickness 1.4
+skinparam ClassFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassStereotypeFontColor #4A5568
+skinparam ClassStereotypeFontSize 11
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageBackgroundColor #FAFBFC
+skinparam PackageFontColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam class {
+  BackgroundColor<<entity>> #DCEBFF
+  BorderColor<<entity>> #2F6FDB
+  BackgroundColor<<enumeration>> #EFE3FF
+  BorderColor<<enumeration>> #7B4FD6
+  BackgroundColor<<dataType>> #DFF5E3
+  BorderColor<<dataType>> #2E9E4F
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<interface>> #FFF6CC
+  BorderColor<<interface>> #B8860B
+  BackgroundColor<<externo>> #EDF2F7
+  BorderColor<<externo>> #718096
+}
+hide circle
+hide empty members
+
+title Ventas · conexión con Inventario
+
+package "ventas.service" {
+class VentaDirectaService <<service>> {
+  -ventaDao : VentaDao
+  -pagoDao : PagoDao
+  -ticketDao : TicketDao
+  -corteDao : CorteCajaDao
+  -inventario : InventarioGateway
+  -empleadoService : EmpleadoService
+  -clienteService : ClienteService
+  -comisionService : ComisionService
+  -ticketService : TicketService
+  -eventos : ApplicationEventPublisher
+  +registrar(s : Solicitud) : ResultadoVenta
+  +cancelar(ventaId : long) : Venta
+  +obtener(ventaId : long) : ResultadoVenta
+  +listar(desde : LocalDate, hasta : LocalDate) : List<Venta>
+}
+class PedidoService <<service>> {
+  -pedidoDao : PedidoDao
+  -cuentaDao : CuentaPorCobrarDao
+  -inventario : InventarioGateway
+  -clienteService : ClienteService
+  -empleadoService : EmpleadoService
+  +crear(s : Solicitud) : Resultado
+  +entregar(pedidoId : long) : Resultado
+  +cancelar(pedidoId : long) : Pedido
+  +obtener(pedidoId : long) : Resultado
+  -obtenerPedido(pedidoId : long) : Pedido
+}
+}
+package "ventas.integracion" {
+interface InventarioGateway <<interface>> {
+  +buscarPorCodigo(codigo : String) : Optional<ArticuloRef>
+  +buscarPorId(articuloId : long) : Optional<ArticuloRef>
+  +descontar(articuloId : long, cantidad : int)
+  +reponer(articuloId : long, cantidad : int)
+}
+class InventarioLocalGateway <<repository>> {
+  -articuloServicio : ArticuloServicio
+  -inventarioApi : InventarioAPI
+  -jdbc : JdbcTemplate
+  +buscarPorCodigo(codigo : String) : Optional<ArticuloRef>
+  +buscarPorId(articuloId : long) : Optional<ArticuloRef>
+  +descontar(articuloId : long, cantidad : int)
+  +reponer(articuloId : long, cantidad : int)
+  -convertir(a : ArticuloRespuestaDto) : ArticuloRef
+}
+class ArticuloRef <<dataType>> {
+  -articuloId : long {readOnly}
+  -codigo : String {readOnly}
+  -nombre : String {readOnly}
+  -precio : BigDecimal {readOnly}
+  -existencias : int {readOnly}
+}
+}
+package "inventario.aplicacion (Equipo 1)" {
+interface InventarioAPI <<interface>> {
+  +consultarExistencias(articuloId : Long) : int
+  +descontarExistencias(articuloId : Long, cantidad : int) : int
+  +registrarSalidaVenta(articuloId : Long, almacenId : Long, cantidad : int) : int
+}
+class ArticuloServicio <<externo>>
+}
+class JdbcTemplate <<externo>>
+InventarioGateway <|.. InventarioLocalGateway
+VentaDirectaService --> InventarioGateway
+PedidoService --> InventarioGateway
+InventarioGateway ..> ArticuloRef
+InventarioLocalGateway ..> InventarioAPI : <<use>> descontar
+InventarioLocalGateway ..> ArticuloServicio : <<use>> buscar
+InventarioLocalGateway ..> JdbcTemplate : <<use>> reponer
+
+
+legend right
+<back:#FFE9D6> «service» </back>  <back:#D9F3F1> «repository» </back>
+<back:#FFF6CC> «interface» </back>  <back:#DFF5E3> «dataType» (record) </back>
+<back:#EDF2F7> clase externa </back>
+Visibilidad: + pública, - privada
+endlegend
+@enduml
