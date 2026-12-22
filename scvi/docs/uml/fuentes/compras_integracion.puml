@@ -1,0 +1,128 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontStyle bold
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ClassBorderThickness 1.4
+skinparam ClassFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassStereotypeFontColor #4A5568
+skinparam ClassStereotypeFontSize 11
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageBackgroundColor #FAFBFC
+skinparam PackageFontColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam class {
+  BackgroundColor<<entity>> #DCEBFF
+  BorderColor<<entity>> #2F6FDB
+  BackgroundColor<<enumeration>> #EFE3FF
+  BorderColor<<enumeration>> #7B4FD6
+  BackgroundColor<<dataType>> #DFF5E3
+  BorderColor<<dataType>> #2E9E4F
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<interface>> #FFF6CC
+  BorderColor<<interface>> #B8860B
+  BackgroundColor<<externo>> #EDF2F7
+  BorderColor<<externo>> #718096
+}
+hide circle
+hide empty members
+
+title Compras · conexión con Inventario
+
+package "compras.aplicacion" {
+class ProveedorService <<service>> {
+}
+class OrdenCompraService <<service>> {
+}
+class CompraService <<service>> {
+}
+class DevolucionCompraService <<service>> {
+}
+interface InventarioComprasGateway <<interface>> {
+  +listar() : List<ArticuloCompra>
+  +buscarPorId(articuloId : long) : Optional<ArticuloCompra>
+  +listarBajoStock() : List<ArticuloCompra>
+  +registrarArticulo(solicitud : ArticuloSolicitudDto) : ArticuloCompra
+  +buscarRecepcion(recepcionId : long) : Optional<RecepcionRef>
+  +descontar(articuloId : long, cantidad : int)
+}
+class InventarioComprasLocalGateway <<service>> {
+  -articuloServicio : ArticuloServicio
+  -recepcionServicio : RecepcionServicio
+  -reporteServicio : ReporteServicio
+  -inventarioApi : InventarioAPI
+  +listar() : List<ArticuloCompra>
+  +buscarPorId(articuloId : long) : Optional<ArticuloCompra>
+  +listarBajoStock() : List<ArticuloCompra>
+  +registrarArticulo(solicitud : ArticuloSolicitudDto) : ArticuloCompra
+  +buscarRecepcion(recepcionId : long) : Optional<RecepcionRef>
+  +descontar(articuloId : long, cantidad : int)
+  -convertir(a : ArticuloRespuestaDto) : ArticuloCompra
+}
+}
+package "compras.dominio" {
+class ArticuloCompra <<dataType>> {
+  -articuloId : long {readOnly}
+  -codigo : String {readOnly}
+  -nombre : String {readOnly}
+  -proveedor : String {readOnly}
+  -costo : BigDecimal {readOnly}
+  -existencias : int {readOnly}
+  -existenciasMinimas : int {readOnly}
+  -existenciasMaximas : int {readOnly}
+  -activo : boolean {readOnly}
+}
+class RecepcionRef <<dataType>> {
+  -recepcionId : long {readOnly}
+  -articuloId : long {readOnly}
+  -cantidad : int {readOnly}
+  -fechaRecepcion : LocalDate {readOnly}
+  -enBuenEstado : boolean {readOnly}
+}
+}
+package "inventario.aplicacion (Equipo 1)" {
+interface InventarioAPI <<interface>> {
+  +consultarExistencias(articuloId : Long) : int
+  +descontarExistencias(articuloId : Long, cantidad : int) : int
+  +registrarSalidaVenta(articuloId : Long, almacenId : Long, cantidad : int) : int
+}
+class ArticuloServicio <<externo>>
+class RecepcionServicio <<externo>>
+class ReporteServicio <<externo>>
+}
+ProveedorService --> InventarioComprasGateway
+OrdenCompraService --> InventarioComprasGateway
+CompraService --> InventarioComprasGateway
+DevolucionCompraService --> InventarioComprasGateway
+InventarioComprasGateway <|.. InventarioComprasLocalGateway
+InventarioComprasGateway ..> ArticuloCompra
+InventarioComprasGateway ..> RecepcionRef
+InventarioComprasLocalGateway ..> InventarioAPI : <<use>> descontar
+InventarioComprasLocalGateway ..> ArticuloServicio : <<use>>
+InventarioComprasLocalGateway ..> RecepcionServicio : <<use>>
+InventarioComprasLocalGateway ..> ReporteServicio : <<use>>
+
+
+legend right
+<back:#FFE9D6> «service» </back>  <back:#FFF6CC> «interface» </back>
+<back:#DFF5E3> «dataType» (record) </back>  <back:#EDF2F7> clase de Inventario </back>
+Visibilidad: + pública, - privada
+endlegend
+@enduml
