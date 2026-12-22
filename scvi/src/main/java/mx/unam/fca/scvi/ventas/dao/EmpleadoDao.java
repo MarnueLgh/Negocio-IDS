@@ -19,7 +19,9 @@ import mx.unam.fca.scvi.ventas.model.TipoEmpleado;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 08-12-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 public abstract class EmpleadoDao {
 
