@@ -15,6 +15,7 @@ import mx.unam.fca.scvi.ventas.model.TipoEmpleado;
  * @author Álvarez Aguilar Saúl Antonio Equipo 2
  * @author Pérez Flores Roberto Carlos Equipo 2
  * @author Pérez Muñoz Diego Equipo 2
+ * @author González Cruz Daniel Equipo 3
  *
  * Fecha creación: 15-11-2026
  *
@@ -52,6 +53,8 @@ public abstract class EmpleadoDao {
         empleado.setDomicilio(e.getDomicilio());
         empleado.setActivo(e.isActivo());
         empleado.setZonaId(e.getZonaId());
+        empleado.getZonaIds().retainAll(e.getZonaIds());
+        empleado.getZonaIds().addAll(e.getZonaIds());
         em.flush();
         return true;
     }

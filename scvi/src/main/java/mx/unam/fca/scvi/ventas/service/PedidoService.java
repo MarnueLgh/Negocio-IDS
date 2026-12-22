@@ -81,8 +81,8 @@ public class PedidoService {
         Reglas.exigir(cliente.isActivo(), "El cliente está dado de baja");
         Empleado vendedor = empleadoService.obtener(TipoEmpleado.VENDEDOR, s.vendedorId());
         Reglas.exigir(vendedor.isActivo(), "El vendedor está dado de baja");
-        Reglas.exigir(cliente.getZonaId().equals(vendedor.getZonaId()),
-                "Solo se puede vender a clientes de la misma zona del vendedor");
+        Reglas.exigir(vendedor.getZonaIds().contains(cliente.getZonaId()),
+                "Solo se puede vender a clientes de las zonas del vendedor");
 
         int dias = s.diasCredito() == null ? cliente.getDiasCredito() : s.diasCredito();
         Reglas.exigir(dias >= 0 && dias <= cliente.getDiasCredito(),
