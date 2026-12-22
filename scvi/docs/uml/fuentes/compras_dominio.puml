@@ -1,0 +1,225 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontStyle bold
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ClassBorderThickness 1.4
+skinparam ClassFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassStereotypeFontColor #4A5568
+skinparam ClassStereotypeFontSize 11
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageBackgroundColor #FAFBFC
+skinparam PackageFontColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam class {
+  BackgroundColor<<entity>> #DCEBFF
+  BorderColor<<entity>> #2F6FDB
+  BackgroundColor<<enumeration>> #EFE3FF
+  BorderColor<<enumeration>> #7B4FD6
+  BackgroundColor<<dataType>> #DFF5E3
+  BorderColor<<dataType>> #2E9E4F
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<interface>> #FFF6CC
+  BorderColor<<interface>> #B8860B
+  BackgroundColor<<externo>> #EDF2F7
+  BorderColor<<externo>> #718096
+}
+hide circle
+hide empty members
+
+title Compras · dominio (paquete compras.dominio)
+
+class Proveedor <<entity>> {
+  ~proveedorId : Long
+  ~nombre : String
+  ~domicilio : String
+  ~telefono : String
+  ~rfc : String
+  ~contacto : String
+  ~banco : String
+  ~numeroCuenta : String
+  ~limiteCredito : BigDecimal
+  ~diasCredito : int
+  ~cobraIntereses : boolean
+  ~tasa : BigDecimal
+  ~numeroParcialidades : int
+  ~activo : boolean
+  ~fechaBaja : LocalDateTime
+  ~usuarioBajaId : Long
+}
+class OrdenCompra <<entity>> {
+  ~ordenCompraId : Long
+  ~fechaOrden : LocalDate
+  ~proveedorId : Long
+  ~usuarioId : Long
+  ~total : BigDecimal
+  ~estado : EstadoOrden
+  ~fechaCancelacion : LocalDateTime
+  ~usuarioCancelacionId : Long
+  ~motivoCancelacion : String
+}
+class DetalleOrdenCompra <<entity>> {
+  ~detalleOrdenCompraId : Long
+  ~ordenCompraId : Long
+  ~articuloId : Long
+  ~codigo : String
+  ~descripcion : String
+  ~cantidad : int
+  ~costoUnitario : BigDecimal
+  ~descuento : BigDecimal
+  ~tipoDescuento : TipoDescuento
+  ~importe : BigDecimal
+  +conOrden(id : Long) : DetalleOrdenCompra
+}
+class RecepcionOrden <<entity>> {
+  ~recepcionOrdenId : Long
+  ~ordenCompraId : Long
+  ~recepcionId : Long
+}
+class Compra <<entity>> {
+  ~compraId : Long
+  ~ordenCompraId : Long
+  ~proveedorId : Long
+  ~numeroFactura : String
+  ~fechaOrden : LocalDate
+  ~fechaRecepcion : LocalDate
+  ~fechaCompra : LocalDate
+  ~total : BigDecimal
+  ~estado : EstadoCompra
+  ~usuarioId : Long
+  ~fechaCancelacion : LocalDateTime
+  ~usuarioCancelacionId : Long
+  ~motivoCancelacion : String
+}
+class DetalleCompra <<entity>> {
+  ~detalleCompraId : Long
+  ~compraId : Long
+  ~articuloId : Long
+  ~codigo : String
+  ~descripcion : String
+  ~cantidad : int
+  ~costoUnitario : BigDecimal
+  ~descuento : BigDecimal
+  ~importe : BigDecimal
+  +conCompra(id : Long) : DetalleCompra
+}
+class DevolucionCompra <<entity>> {
+  ~devolucionCompraId : Long
+  ~compraId : Long
+  ~fechaDevolucion : LocalDateTime
+  ~usuarioId : Long
+  ~motivo : String
+  ~total : BigDecimal
+  ~saldoAFavor : BigDecimal
+}
+class DetalleDevolucionCompra <<entity>> {
+  ~detalleDevolucionCompraId : Long
+  ~devolucionCompraId : Long
+  ~articuloId : Long
+  ~cantidad : int
+  ~costoUnitario : BigDecimal
+  ~importe : BigDecimal
+  +conDevolucion(id : Long) : DetalleDevolucionCompra
+}
+class CuentaPorPagar <<entity>> {
+  ~cuentaPorPagarId : Long
+  ~proveedorId : Long
+  ~compraId : Long
+  ~numeroParcialidad : int
+  ~totalParcialidades : int
+  ~fechaGeneracion : LocalDate
+  ~fechaLimite : LocalDate
+  ~montoOriginal : BigDecimal
+  ~interesAcumulado : BigDecimal
+  ~montoPagado : BigDecimal
+  ~interesPagado : BigDecimal
+  ~montoCancelado : BigDecimal
+  ~estado : EstadoCuentaPorPagar
+  ~interesGenerado : boolean
+  ~fechaCancelacion : LocalDateTime
+  ~usuarioCancelacionId : Long
+  ~motivoCancelacion : String
+  +getSaldo() : BigDecimal
+  +getInteresPendiente() : BigDecimal
+  +isPrioritaria() : boolean
+  +admitePagos() : boolean
+  +vencida(hoy : LocalDate) : boolean
+}
+class PagoProveedor <<entity>> {
+  ~pagoProveedorId : Long
+  ~proveedorId : Long
+  ~fechaPago : LocalDate
+  ~monto : BigDecimal
+  ~usuarioId : Long
+}
+class DetallePagoProveedor <<entity>> {
+  ~detallePagoProveedorId : Long
+  ~pagoProveedorId : Long
+  ~cuentaPorPagarId : Long
+  ~montoAplicado : BigDecimal
+  ~aplicadoInteres : BigDecimal
+  ~aplicadoCapital : BigDecimal
+  +conPago(id : Long) : DetallePagoProveedor
+}
+enum EstadoOrden <<enumeration>> {
+  PENDIENTE
+  SURTIDA
+  COMPRADA
+  CANCELADA
+}
+enum EstadoCompra <<enumeration>> {
+  REGISTRADA
+  CANCELADA
+}
+enum EstadoCuentaPorPagar <<enumeration>> {
+  PENDIENTE
+  PARCIAL
+  PAGADA
+  CANCELADA
+}
+enum TipoDescuento <<enumeration>> {
+  CANTIDAD
+  OFERTA
+}
+Proveedor "1" -- "0..*" OrdenCompra
+OrdenCompra "1" *-- "1..*" DetalleOrdenCompra
+OrdenCompra "1" -- "0..*" RecepcionOrden
+OrdenCompra "1" -- "0..1" Compra : origina >
+Compra "1" *-- "1..*" DetalleCompra
+Compra "1" -- "1..36" CuentaPorPagar : genera >
+Compra "1" -- "0..*" DevolucionCompra
+DevolucionCompra "1" *-- "1..*" DetalleDevolucionCompra
+Proveedor "1" -- "0..*" PagoProveedor
+PagoProveedor "1" *-- "1..*" DetallePagoProveedor
+DetallePagoProveedor "0..*" -- "1" CuentaPorPagar : aplica a >
+OrdenCompra ..> EstadoOrden
+DetalleOrdenCompra ..> TipoDescuento
+Compra ..> EstadoCompra
+CuentaPorPagar ..> EstadoCuentaPorPagar
+note "Lombok @Data genera +get/+set de cada\natributo, equals, hashCode y toString.\nLas relaciones se guardan por id (Long)." as N1
+N1 .. Compra
+
+
+legend right
+<back:#DCEBFF> «entity» </back> entidad JPA
+<back:#EFE3FF> «enumeration» </back>
+Visibilidad: + pública, - privada, # protegida, ~ de paquete
+endlegend
+@enduml

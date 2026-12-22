@@ -1,0 +1,232 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontStyle bold
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ClassBorderThickness 1.4
+skinparam ClassFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassStereotypeFontColor #4A5568
+skinparam ClassStereotypeFontSize 11
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageBackgroundColor #FAFBFC
+skinparam PackageFontColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam class {
+  BackgroundColor<<entity>> #DCEBFF
+  BorderColor<<entity>> #2F6FDB
+  BackgroundColor<<enumeration>> #EFE3FF
+  BorderColor<<enumeration>> #7B4FD6
+  BackgroundColor<<dataType>> #DFF5E3
+  BorderColor<<dataType>> #2E9E4F
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<interface>> #FFF6CC
+  BorderColor<<interface>> #B8860B
+  BackgroundColor<<externo>> #EDF2F7
+  BorderColor<<externo>> #718096
+}
+hide circle
+hide empty members
+
+title Compras · servicios (aplicacion) y DAO (infraestructura)
+
+class ProveedorService <<service>> {
+  {static} -RFC : Pattern
+  {static} -TELEFONO : Pattern
+  {static} -CUENTA : Pattern
+  -proveedorDao : ProveedorDao
+  -inventario : InventarioComprasGateway
+  +registrar(datos : Proveedor) : Proveedor
+  +modificar(proveedorId : long, datos : Proveedor) : Proveedor
+  +baja(proveedorId : long, usuarioId : Long)
+  +obtener(proveedorId : long) : Proveedor
+  +obtenerActivo(proveedorId : long) : Proveedor
+  +buscarPorNombre(nombre : String) : List<Proveedor>
+  +resolverId(proveedorId : Long, nombre : String) : Long
+  +listar() : List<Resumen>
+  +articulos(proveedorId : long) : List<ArticuloCompra>
+  +bajoStock(proveedorId : Long) : List<ArticuloCompra>
+  +registrarArticulo(proveedorId : long, solicitud : ArticuloSolicitudDto) : ArticuloCompra
+  -delProveedor(articulos : List<ArticuloCompra>, proveedor : Proveedor) : List<ArticuloCompra>
+  -validarDuplicados(proveedor : Proveedor)
+  -normalizar(proveedorId : Long, datos : Proveedor) : Proveedor
+}
+class OrdenCompraService <<service>> {
+  -ordenDao : OrdenCompraDao
+  -cuentaDao : CuentaPorPagarDao
+  -proveedorService : ProveedorService
+  -inventario : InventarioComprasGateway
+  +vistaPrevia(solicitud : Solicitud) : Resultado
+  +crear(solicitud : Solicitud) : Resultado
+  +modificar(ordenCompraId : long, solicitud : Solicitud) : Resultado
+  +totalModificacion(ordenCompraId : long, solicitud : Solicitud) : BigDecimal
+  +cancelar(ordenCompraId : long, usuarioId : Long, motivo : String) : OrdenCompra
+  +obtener(ordenCompraId : long) : Resultado
+  +consultar(proveedorId : Long, articuloId : Long, estado : EstadoOrden, desde : LocalDate, hasta : LocalDate) : Consulta
+  +ligarRecepciones(ordenCompraId : long, recepcionIds : List<Long>) : Verificacion
+  +verificar(ordenCompraId : long) : Verificacion
+  +recepciones(ordenCompraId : long) : List<RecepcionRef>
+  -buscar(ordenCompraId : long) : OrdenCompra
+  -obtenerPendiente(ordenCompraId : long, accion : String) : OrdenCompra
+  -motivoValido(motivo : String) : String
+  -validarCabecera(solicitud : Solicitud) : Proveedor
+  -nuevaOrden(solicitud : Solicitud, total : BigDecimal) : OrdenCompra
+  -construirDetalles(lineas : List<Solicitud.Linea>, ordenQueSeModifica : Long) : List<DetalleOrdenCompra>
+  -validarMaximo(articulo : ArticuloCompra, cantidad : int, ordenQueSeModifica : Long)
+  -excedeLimite(proveedor : Proveedor, total : BigDecimal) : boolean
+  -total(detalles : List<DetalleOrdenCompra>) : BigDecimal
+}
+class CompraService <<service>> {
+  -compraDao : CompraDao
+  -ordenDao : OrdenCompraDao
+  -cuentaDao : CuentaPorPagarDao
+  -devolucionDao : DevolucionCompraDao
+  -ordenService : OrdenCompraService
+  -cuentaService : CuentaPorPagarService
+  -proveedorService : ProveedorService
+  -inventario : InventarioComprasGateway
+  +vistaPrevia(ordenCompraId : long) : VistaPrevia
+  +registrar(solicitud : Solicitud) : Resultado
+  +obtener(compraId : long) : Resultado
+  +cancelar(compraId : long, usuarioId : Long, motivo : String) : Cancelacion
+  +consultar(desde : LocalDate, hasta : LocalDate, proveedorId : Long, nombre : String, articuloId : Long, estado : EstadoCompra) : Consulta
+  -renglon(compra : Compra, articuloId : Long) : Renglon
+  -ordenSurtida(ordenCompraId : long) : OrdenCompra
+  -detalleRecibido(pedido : DetalleOrdenCompra, recibida : int) : DetalleCompra
+}
+class DevolucionCompraService <<service>> {
+  -devolucionDao : DevolucionCompraDao
+  -compraDao : CompraDao
+  -cuentaService : CuentaPorPagarService
+  -inventario : InventarioComprasGateway
+  +vistaPrevia(compraId : long, solicitud : Solicitud) : Resultado
+  +registrar(compraId : long, solicitud : Solicitud) : Resultado
+  -calcular(compra : Compra, solicitud : Solicitud) : Resultado
+  -detalle(comprado : DetalleCompra, cantidad : int, previas : List<DetalleDevolucionCompra>) : DetalleDevolucionCompra
+}
+class CuentaPorPagarService <<service>> {
+  -cuentaDao : CuentaPorPagarDao
+  -proveedorService : ProveedorService
+  +generar(compra : Compra, proveedor : Proveedor) : List<CuentaPorPagar>
+  +actualizarIntereses(hoy : LocalDate)
+  -calcularInteres(cuenta : CuentaPorPagar, proveedor : Proveedor) : BigDecimal
+  +capitalPendiente(cuenta : CuentaPorPagar) : BigDecimal
+  +obtener(cuentaPorPagarId : long) : CuentaPorPagar
+  +cancelar(cuentaPorPagarId : long, usuarioId : Long, motivo : String) : CuentaPorPagar
+  +cancelarPorCompra(compraId : long, usuarioId : long, motivo : String) : BigDecimal
+  +aplicarDevolucion(compraId : long, importe : BigDecimal, usuarioId : long, motivo : String) : BigDecimal
+  +pendientes(proveedorId : Long, nombre : String, desde : LocalDate, hasta : LocalDate) : Consulta
+  -renglon(cuenta : CuentaPorPagar, hoy : LocalDate) : Renglon
+  -buscar(cuentaPorPagarId : long) : CuentaPorPagar
+  -marcarCancelada(cuenta : CuentaPorPagar, usuarioId : long, motivo : String)
+}
+class PagoProveedorService <<service>> {
+  -pagoDao : PagoProveedorDao
+  -cuentaDao : CuentaPorPagarDao
+  -cuentaService : CuentaPorPagarService
+  -proveedorService : ProveedorService
+  +registrar(solicitud : Solicitud) : Resultado
+  +obtener(pagoProveedorId : long) : Resultado
+  +consultar(proveedorId : Long, nombre : String, desde : LocalDate, hasta : LocalDate) : Consulta
+  -aplicar(proveedorId : long, aplicacion : Solicitud.Aplicacion) : DetallePagoProveedor
+}
+class ProveedorDao <<repository>> {
+  -em : EntityManager
+  +insertarProveedor(proveedor : Proveedor) : Proveedor
+  +modificarProveedor(p : Proveedor) : boolean
+  +borrarProveedor(proveedorId : long, usuarioId : long, fecha : LocalDateTime) : boolean
+  +buscarPorId(proveedorId : long) : Optional<Proveedor>
+  +buscarPorRfc(rfc : String) : Optional<Proveedor>
+  +buscarPorNombre(nombre : String) : Optional<Proveedor>
+  +buscarPorCoincidencia(nombre : String) : List<Proveedor>
+  +listarActivos() : List<Proveedor>
+}
+class OrdenCompraDao <<repository>> {
+  -em : EntityManager
+  +insertarOrden(orden : OrdenCompra) : OrdenCompra
+  +insertarDetalle(detalle : DetalleOrdenCompra)
+  +borrarDetalles(ordenCompraId : long)
+  +getOrden(ordenCompraId : long) : Optional<OrdenCompra>
+  +detalles(ordenCompraId : long) : List<DetalleOrdenCompra>
+  +guardarCambios()
+  +buscar(proveedorId : Long, articuloId : Long, estado : EstadoOrden, desde : LocalDate, hasta : LocalDate) : List<OrdenCompra>
+  +insertarRecepcion(recepcion : RecepcionOrden)
+  +recepciones(ordenCompraId : long) : List<RecepcionOrden>
+  +buscarRecepcion(recepcionId : long) : Optional<RecepcionOrden>
+}
+class CompraDao <<repository>> {
+  -em : EntityManager
+  +insertarCompra(compra : Compra) : Compra
+  +insertarDetalle(detalle : DetalleCompra)
+  +getCompra(compraId : long) : Optional<Compra>
+  +getCompraParaActualizar(compraId : long) : Optional<Compra>
+  +buscarPorFactura(proveedorId : long, numeroFactura : String) : Optional<Compra>
+  +detalles(compraId : long) : List<DetalleCompra>
+  +guardarCambios()
+  +buscar(desde : LocalDate, hasta : LocalDate, proveedorId : Long, articuloId : Long, estado : EstadoCompra) : List<Compra>
+}
+class DevolucionCompraDao <<repository>> {
+  -em : EntityManager
+  +insertarDevolucion(devolucion : DevolucionCompra) : DevolucionCompra
+  +insertarDetalle(detalle : DetalleDevolucionCompra)
+  +porCompra(compraId : long) : List<DevolucionCompra>
+  +detallesPorCompra(compraId : long) : List<DetalleDevolucionCompra>
+}
+class CuentaPorPagarDao <<repository>> {
+  -em : EntityManager
+  {static} -CON_SALDO : List<EstadoCuentaPorPagar>
+  +insertarCuenta(cuenta : CuentaPorPagar) : CuentaPorPagar
+  +buscarPorId(cuentaPorPagarId : long) : Optional<CuentaPorPagar>
+  +buscarParaActualizar(cuentaPorPagarId : long) : Optional<CuentaPorPagar>
+  +porCompra(compraId : long) : List<CuentaPorPagar>
+  +pendientes(proveedorId : Long, desde : LocalDate, hasta : LocalDate) : List<CuentaPorPagar>
+  +guardarCambios()
+}
+class PagoProveedorDao <<repository>> {
+  -em : EntityManager
+  +insertarPago(pago : PagoProveedor) : PagoProveedor
+  +insertarDetalle(detalle : DetallePagoProveedor)
+  +getPago(pagoProveedorId : long) : Optional<PagoProveedor>
+  +detalles(pagoProveedorId : long) : List<DetallePagoProveedor>
+  +porProveedorYPeriodo(proveedorId : long, desde : LocalDate, hasta : LocalDate) : List<PagoProveedor>
+}
+ProveedorService -right-> ProveedorDao
+OrdenCompraService -right-> OrdenCompraDao
+CompraService -right-> CompraDao
+DevolucionCompraService -right-> DevolucionCompraDao
+CuentaPorPagarService -right-> CuentaPorPagarDao
+PagoProveedorService -right-> PagoProveedorDao
+ProveedorService -[hidden]down- OrdenCompraService
+OrdenCompraService -[hidden]down- CompraService
+CompraService -[hidden]down- DevolucionCompraService
+DevolucionCompraService -[hidden]down- CuentaPorPagarService
+CuentaPorPagarService -[hidden]down- PagoProveedorService
+OrdenCompraService -[norank]-> ProveedorService
+CompraService -[norank]-> OrdenCompraService
+CompraService -[norank]-> CuentaPorPagarService
+DevolucionCompraService -[norank]-> CuentaPorPagarService
+PagoProveedorService -[norank]-> CuentaPorPagarService
+
+
+legend right
+<back:#FFE9D6> «service» </back>  <back:#D9F3F1> «repository» (DAO) </back>
+Visibilidad: + pública, - privada, ~ de paquete
+Subrayado = static
+endlegend
+@enduml

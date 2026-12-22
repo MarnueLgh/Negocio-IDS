@@ -22,7 +22,9 @@ import org.springframework.stereotype.Repository;
  *
  * Fecha creación: 15-11-2026
  *
- * Fecha modificación: 08-12-2026
+ * Fecha modificación: 21-12-2026
+ *
+ * Contacto en caso de fallos: Diego_prmz
  */
 @Repository
 public class ReporteFacturacionDao {
@@ -37,6 +39,31 @@ public class ReporteFacturacionDao {
                 + "FROM Factura f JOIN Cliente c ON c.clienteId = f.clienteId "
                 + "WHERE f.estado = 'EMITIDA' AND f.fechaFactura BETWEEN ? AND ? "
                 + "GROUP BY c.clienteId, c.nombre ORDER BY `total` DESC", desde, hasta);
+    }
+
+    /**
+     * Lista las facturas emitidas a un cliente en el periodo (V-13, tabla Factura); omite las canceladas.
+     *
+     * @param clienteId identificador del cliente.
+     * @param desde     primer día del periodo, incluido.
+     * @param hasta     último día del periodo, incluido.
+     * @return facturas ordenadas por fecha; lista vacía si no hay ninguna.
+     *
+     * @author González Cruz Daniel Equipo 3
+     *
+     * Fecha creación: 08-12-2026
+     *
+     * Fecha modificación: 08-12-2026
+     */
+    public List<Factura> listarFacturasDeCliente(long clienteId, LocalDate desde, LocalDate hasta) {
+        return em.createQuery("SELECT f FROM Factura f WHERE f.clienteId = :cliente AND f.estado = :estado "
+                        + "AND f.fechaFactura BETWEEN :desde AND :hasta ORDER BY f.fechaFactura, f.facturaId",
+                        Factura.class)
+                .setParameter("cliente", clienteId)
+                .setParameter("estado", EstadoFactura.EMITIDA)
+                .setParameter("desde", desde)
+                .setParameter("hasta", hasta)
+                .getResultList();
     }
 
     /** 14. Facturación por vendedor (o cajero, en ventas directas) en el periodo. */

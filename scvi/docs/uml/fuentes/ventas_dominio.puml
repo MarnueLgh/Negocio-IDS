@@ -1,0 +1,278 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontStyle bold
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam ClassBorderThickness 1.4
+skinparam ClassFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A0AEC0
+skinparam LegendFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassStereotypeFontColor #4A5568
+skinparam ClassStereotypeFontSize 11
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageBackgroundColor #FAFBFC
+skinparam PackageFontColor #4A5568
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #C9A400
+skinparam class {
+  BackgroundColor<<entity>> #DCEBFF
+  BorderColor<<entity>> #2F6FDB
+  BackgroundColor<<enumeration>> #EFE3FF
+  BorderColor<<enumeration>> #7B4FD6
+  BackgroundColor<<dataType>> #DFF5E3
+  BorderColor<<dataType>> #2E9E4F
+  BackgroundColor<<service>> #FFE9D6
+  BorderColor<<service>> #E07A1F
+  BackgroundColor<<repository>> #D9F3F1
+  BorderColor<<repository>> #138A80
+  BackgroundColor<<interface>> #FFF6CC
+  BorderColor<<interface>> #B8860B
+  BackgroundColor<<externo>> #EDF2F7
+  BorderColor<<externo>> #718096
+}
+hide circle
+hide empty members
+
+title Ventas · dominio (paquete ventas.model)
+
+class Zona <<entity>> {
+  ~zonaId : Long
+  ~nombre : String
+  ~activo : boolean
+}
+class Cliente <<entity>> {
+  ~clienteId : Long
+  ~nombre : String
+  ~rfc : String
+  ~domicilio : String
+  ~telefono : String
+  ~telefonoAlterno : String
+  ~contacto : String
+  ~limiteCredito : BigDecimal
+  ~diasCredito : int
+  ~activo : boolean
+  ~zonaId : Long
+  +validarCredito(monto : BigDecimal, dias : int) : boolean
+}
+class Empleado <<entity>> {
+  ~empleadoId : Long
+  ~nombre : String
+  ~telefono : String
+  ~domicilio : String
+  ~tipo : TipoEmpleado
+  ~porcentajeComision : BigDecimal
+  ~activo : boolean
+  ~zonaId : Long
+}
+class CorteCaja <<entity>> {
+  ~corteCajaId : Long
+  ~cajaId : int
+  ~cajeroId : Long
+  ~fechaApertura : LocalDateTime
+  ~horaCorte : LocalDateTime
+  ~importeInicial : BigDecimal
+  ~totalVentas : int
+  ~importeEsperado : BigDecimal
+  ~importeFisico : BigDecimal
+  ~diferencia : BigDecimal
+  ~hayDiferencia : boolean
+  ~estado : EstadoCorte
+}
+class Venta <<entity>> {
+  ~ventaId : Long
+  ~fechaVenta : LocalDateTime
+  ~cajeroId : Long
+  ~corteCajaId : Long
+  ~clienteId : Long
+  ~solicitaFactura : boolean
+  ~subtotal : BigDecimal
+  ~iva : BigDecimal
+  ~total : BigDecimal
+  ~estado : EstadoVenta
+}
+class VentaDetalle <<entity>> {
+  ~ventaDetalleId : Long
+  ~ventaId : Long
+  ~articuloId : Long
+  ~codigo : String
+  ~descripcion : String
+  ~cantidad : int
+  ~precio : BigDecimal
+  ~importe : BigDecimal
+  +conVenta(id : Long) : VentaDetalle
+}
+class Pago <<entity>> {
+  ~pagoId : Long
+  ~ventaId : Long
+  ~formaPago : FormaPago
+  ~importe : BigDecimal
+  ~importeRecibido : BigDecimal
+  ~cambio : BigDecimal
+  ~fechaPago : LocalDateTime
+  {static} +calcularCambio(importe : BigDecimal, importeRecibido : BigDecimal) : BigDecimal
+}
+class Ticket <<entity>> {
+  ~ticketId : Long
+  ~ventaId : Long
+  ~folio : String
+  ~contenido : String
+  ~fecha : LocalDateTime
+}
+class Pedido <<entity>> {
+  ~pedidoId : Long
+  ~fechaPedido : LocalDate
+  ~fechaEntrega : LocalDate
+  ~clienteId : Long
+  ~vendedorId : Long
+  ~diasCredito : int
+  ~subtotal : BigDecimal
+  ~iva : BigDecimal
+  ~total : BigDecimal
+  ~estado : EstadoPedido
+}
+class DetallePedido <<entity>> {
+  ~detallePedidoId : Long
+  ~pedidoId : Long
+  ~articuloId : Long
+  ~codigo : String
+  ~descripcion : String
+  ~cantidadPedida : int
+  ~cantidadPendiente : int
+  ~precio : BigDecimal
+  ~importe : BigDecimal
+  ~promesa : boolean
+  +conPedido(id : Long) : DetallePedido
+}
+class Factura <<entity>> {
+  ~facturaId : Long
+  ~fechaFactura : LocalDate
+  ~diasCredito : int
+  ~fechaLimitePago : LocalDate
+  ~subtotal : BigDecimal
+  ~iva : BigDecimal
+  ~total : BigDecimal
+  ~estado : EstadoFactura
+  ~ventaId : Long
+  ~pedidoId : Long
+  ~clienteId : Long
+  ~vendedorId : Long
+  ~sustituyeFacturaId : Long
+}
+class FacturaDetalle <<entity>> {
+  ~facturaDetalleId : Long
+  ~facturaId : Long
+  ~articuloId : Long
+  ~codigo : String
+  ~descripcion : String
+  ~cantidad : int
+  ~precio : BigDecimal
+  ~importe : BigDecimal
+  +conFactura(id : Long) : FacturaDetalle
+}
+class CuentaPorCobrar <<entity>> {
+  ~cuentaId : Long
+  ~fechaCuenta : LocalDate
+  ~fechaFacturacion : LocalDate
+  ~fechaLimite : LocalDate
+  ~estado : EstadoCuenta
+  ~importeOriginal : BigDecimal
+  ~importePendiente : BigDecimal
+  ~facturaId : Long
+  ~clienteId : Long
+  +calcularDiasRetraso(hoy : LocalDate) : long
+}
+class PagoCuentaPorCobrar <<entity>> {
+  ~pagoCuentaId : Long
+  ~cuentaId : Long
+  ~fechaPago : LocalDate
+  ~importe : BigDecimal
+  ~formaPago : FormaPago
+}
+class Comision <<entity>> {
+  ~comisionId : Long
+  ~fechaGeneracion : LocalDate
+  ~importeComision : BigDecimal
+  ~importeVenta : BigDecimal
+  ~porcentajeAplicado : BigDecimal
+  ~ventaId : Long
+  ~facturaId : Long
+  ~empleadoId : Long
+  ~estado : String
+}
+enum TipoEmpleado <<enumeration>> {
+  VENDEDOR
+  CAJERO
+}
+enum EstadoCorte <<enumeration>> {
+  ABIERTA
+  CERRADA
+}
+enum EstadoVenta <<enumeration>> {
+  COMPLETADA
+  CANCELADA
+}
+enum FormaPago <<enumeration>> {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+}
+enum EstadoPedido <<enumeration>> {
+  PENDIENTE
+  ENTREGADO
+  FACTURADO
+  CANCELADO
+}
+enum EstadoFactura <<enumeration>> {
+  EMITIDA
+  CANCELADA
+}
+enum EstadoCuenta <<enumeration>> {
+  PENDIENTE
+  PARCIAL
+  LIQUIDADA
+  CANCELADA
+}
+Zona "1" -- "0..*" Cliente
+Zona "1" -- "0..*" Empleado
+Empleado "1" -- "0..*" CorteCaja : cajero >
+CorteCaja "1" -- "0..*" Venta
+Venta "1" *-- "1..*" VentaDetalle
+Venta "1" -- "1" Pago
+Venta "1" -- "1" Ticket
+Cliente "1" -- "0..*" Pedido
+Empleado "1" -- "0..*" Pedido : vendedor >
+Pedido "1" *-- "1..*" DetallePedido
+Venta "1" -- "0..1" Factura
+Pedido "1" -- "0..1" Factura
+Factura "1" *-- "1..*" FacturaDetalle
+Factura "1" -- "0..1" CuentaPorCobrar
+CuentaPorCobrar "1" *-- "0..*" PagoCuentaPorCobrar
+Empleado "1" -- "0..*" Comision
+Empleado ..> TipoEmpleado
+CorteCaja ..> EstadoCorte
+Venta ..> EstadoVenta
+Pago ..> FormaPago
+Pedido ..> EstadoPedido
+Factura ..> EstadoFactura
+CuentaPorCobrar ..> EstadoCuenta
+note "Lombok @Data genera +get/+set de cada\natributo, equals, hashCode y toString.\nLas relaciones se guardan por id (Long)." as N1
+N1 .. Venta
+
+
+legend right
+<back:#DCEBFF> «entity» </back> entidad JPA
+<back:#EFE3FF> «enumeration» </back>
+Visibilidad: + pública, - privada, # protegida, ~ de paquete
+endlegend
+@enduml
