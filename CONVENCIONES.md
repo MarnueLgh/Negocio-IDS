@@ -9,7 +9,7 @@
 |---|---|
 | **Tecnologías** | Java + MySQL |
 | **Metodología** | Extreme Programming (XP) + Scrum |
-| **Versión** | 1.0 |
+| **Versión** | 1.2 |
 | **Fecha** | 21 de agosto de 2026 |
 
 ---
@@ -142,6 +142,19 @@ Los métodos deberán:
 
 No se utilizarán nombres ambiguos que no permitan determinar qué realiza el método.
 
+#### 4.7.1. Métodos que requieren nombre en inglés
+
+Conforme a la regla 3.1, los siguientes métodos conservan el nombre que exige el framework o el lenguaje, porque con un nombre en español dejarían de funcionar:
+
+| Caso | Ejemplo | Motivo |
+|---|---|---|
+| Consultas derivadas de Spring Data | `existsByCodigoBarras`, `findByNombre` | Spring arma la consulta a partir de las palabras clave del nombre (`findBy`, `existsBy`, `And`, etc.). |
+| Métodos heredados de `JpaRepository` | `save`, `findAll`, `findById` | Los define la librería. |
+| Reglas `@AssertTrue` de Jakarta Validation | `isFechaCaducidadValida()` | Solo se evalúan métodos con prefijo `is` o `get`; con otro nombre la regla se ignora sin aviso. |
+| Generados por Lombok o sobrescritos de `Object` | `builder()`, `build()`, `toString()`, `equals()` | Los exige la herramienta o el lenguaje. |
+
+El resto del nombre se escribe en español cuando sea posible (por ejemplo, `existsByCodigoBarras`). Todos los demás métodos, clases, atributos y nombres de pruebas siguen en español.
+
 ### 4.8. Getters y setters
 
 Los métodos de acceso deberán utilizar nombres en español.
@@ -168,11 +181,23 @@ Para fechas y horas se utilizarán las clases apropiadas de `java.time`, princip
 
 Los paquetes deberán escribirse completamente en minúsculas.
 
-La estructura de paquetes deberá mantener una organización uniforme entre los tres subsistemas.
+Se usa la organización *package by feature* que pide la Unidad 1 del curso: primero el subsistema y después la capa.
 
-Cada subsistema podrá organizar sus clases por responsabilidades, tales como modelo, acceso a datos, servicio, controlador y utilidad.
+```
+mx.unam.fca.scvi
+├── compras
+├── ventas
+├── inventario
+│   ├── dominio          // entidades JPA y enumeraciones del negocio
+│   ├── aplicacion       // servicios (casos de uso), DTO y excepciones
+│   ├── infraestructura  // repositorios JPA y otros detalles técnicos
+│   └── api              // controladores REST y manejador de excepciones
+└── seguridad            // usuarios y perfiles, misma organización en 4 capas
+```
 
-La creación de nuevos paquetes deberá respetar la estructura acordada para el proyecto y no deberá generar organizaciones diferentes entre subsistemas que realicen la misma función.
+Reglas de dependencia: `api` usa a `aplicacion`; `aplicacion` usa a `dominio` y a `infraestructura`; `dominio` no depende de ninguna otra capa.
+
+Cada equipo migra su subsistema a esta estructura cuando lo decida; mientras tanto no se mueven los paquetes de otro subsistema.
 
 ---
 
@@ -730,6 +755,15 @@ Ante cualquier situación que no esté contemplada se deberá:
 6. Aplicarla de manera uniforme.
 
 El objetivo final será que cualquier integrante pueda tomar el código de Compras, Ventas o Inventario y comprenderlo sin depender de la persona que originalmente lo escribió.
+
+---
+
+## Historial de cambios
+
+| Versión | Fecha | Cambio | Motivo | Equipos afectados | Responsable |
+|---|---|---|---|---|---|
+| 1.1 | 09-11-2026 | Se agrega la regla 4.7.1 con los métodos que requieren nombre en inglés. | Spring Data, Jakarta Validation y Lombok dependen del nombre del método; aclara la excepción que ya permitía la regla 3.1. | 1, 2 y 3 | Olvera Ramírez Anuar Manuel (Equipo 3) |
+| 1.2 | 10-12-2026 | La regla 5 adopta *package by feature* con las capas dominio, aplicacion, infraestructura y api, y se agrega el subsistema seguridad. | Es la organización que pide la Unidad 1 del curso. | 1, 2 y 3 | González de Santiago Zurisadai (Equipo 1) |
 
 ---
 
